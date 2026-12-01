@@ -80,3 +80,49 @@ export const AuthAPI = {
     const data = await apiRequest('/auth/signup', 'POST', {
       username,
       useremail,
+      userpassword,
+      contactPhone,
+    });
+    if (data.token) setToken(data.token);
+    return data;
+  },
+
+  async login(useremail, userpassword) {
+    const data = await apiRequest('/auth/login', 'POST', { useremail, userpassword });
+    if (data.token) setToken(data.token);
+    return data;
+  },
+
+  async getMe() {
+    return await apiRequest('/auth/me', 'GET', null, true);
+  },
+
+  async updateProfile(updates) {
+    return await apiRequest('/auth/profile', 'PUT', updates, true);
+  },
+
+  async getUsers() {
+    return await apiRequest('/auth/users', 'GET', null, false);
+  },
+
+  async createUser(userData) {
+    return await apiRequest('/auth/users', 'POST', userData, true);
+  },
+
+  async updateUserRole(id, role) {
+    return await apiRequest(`/auth/users/${id}/role`, 'PUT', { role }, true);
+  },
+
+  async deleteUser(id) {
+    return await apiRequest(`/auth/users/${id}`, 'DELETE', null, true);
+  },
+
+  logout() {
+    clearToken();
+    localStorage.removeItem('current_user');
+    localStorage.removeItem('isLoggedIn');
+  },
+};
+
+export const ReportsAPI = {
+  async getAll(filters = {}) {
