@@ -1,12 +1,16 @@
-require('dotenv').config();
+// Environment setup
+require('dotenv').config({ path: require('path').join(__dirname, '.env') });
+require('dotenv').config({ path: require('path').join(__dirname, '..', '.env') });
 const express = require('express');
 const mongoose = require('mongoose');
 const cors = require('cors');
+const path = require('path');
 
 // ── Route Imports ────────────────────────────────────────────────────
 const authRoutes         = require('./routes/auth');
 const reportRoutes       = require('./routes/reports');
 const claimRoutes        = require('./routes/claims');
+const notificationRoutes = require('./routes/notifications');
 
 const app  = express();
 const PORT = process.env.PORT || 5000;
@@ -18,10 +22,8 @@ app.use(cors({
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization'],
 }));
-app.use(express.json({ limit: '10mb' }));          // large limit for base64 images
+app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true }));
-
-const path = require('path');
 
 // ── MongoDB Connection (Cached for Serverless) ───────────────────────
 const connectDB = async () => {
@@ -52,54 +54,9 @@ app.use(async (req, res, next) => {
   }
 });
 
-// ── Static Files & Frontend Serving ──────────────────────────────────
-app.use(express.static(path.join(__dirname, '..'), { maxAge: '1h' }));
+// ── Static Files & React Frontend Serving ────────────────────────────
+const clientDistPath = path.join(__dirname, '..', 'client', 'dist');
+app.use(express.static(clientDistPath, { maxAge: '1h' }));
 
-// ── Health Check / Root Page ─────────────────────────────────────────
-app.get('/', (req, res) => {
-  if (req.accepts('html')) {
-    return res.sendFile(path.join(__dirname, '..', 'index.html'));
-  }
-  res.json({
-    success: true,
-    message: '🎓 CampusFind API is running!',
-    version: '1.0.0',
-    endpoints: {
-      auth:    '/api/auth   (signup, login, me, profile)',
-      reports: '/api/reports',
-      claims:  '/api/claims',
-    },
-  });
-});
-
-// ── API Routes (Supports both /api/* and rewritten /* routes) ────────
-app.use('/api/auth',    authRoutes);
-app.use('/api/reports', reportRoutes);
-app.use('/api/claims',  claimRoutes);
-
-app.use('/auth',    authRoutes);
-app.use('/reports', reportRoutes);
-app.use('/claims',  claimRoutes);
-
-// ── 404 Handler ──────────────────────────────────────────────────────
-app.use((req, res) => {
-  res.status(404).json({ success: false, message: `Route ${req.originalUrl} not found.` });
-});
-
-// ── Global Error Handler ─────────────────────────────────────────────
-app.use((err, req, res, next) => {
-  console.error('[UNHANDLED ERROR]', err.stack);
-  res.status(500).json({ success: false, message: err.message || 'Internal Server Error' });
-});
-
-// ── Server Start (When run standalone locally) ───────────────────────
-if (require.main === module) {
-  connectDB().then(() => {
-    app.listen(PORT, () => {
-      console.log(`🚀 CampusFind server running on http://localhost:${PORT}`);
-      console.log(`📋 API docs available at http://localhost:${PORT}/`);
-    });
-  });
-}
-
-module.exports = app;
+// ── Health Check ─────────────────────────────────────────────────────
+app.get('/api', (req, res) => {
