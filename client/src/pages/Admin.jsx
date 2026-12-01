@@ -258,3 +258,469 @@ export default function Admin() {
             </div>
             <div className="col-6 col-md-3">
               <div className="card p-3 border-0 shadow-sm rounded-4" style={{ background: '#ffffff', borderLeft: '4px solid #3b82f6' }}>
+                <span className="small text-muted text-uppercase fw-bold">Recovered / Returned</span>
+                <div className="fs-2 fw-bold text-primary">{stats.totalReturned || 0}</div>
+              </div>
+            </div>
+            <div className="col-6 col-md-3">
+              <div className="card p-3 border-0 shadow-sm rounded-4" style={{ background: '#ffffff', borderLeft: '4px solid #8b5cf6' }}>
+                <span className="small text-muted text-uppercase fw-bold">Claims &amp; Users</span>
+                <div className="fs-2 fw-bold text-dark">
+                  {claims.length} <span className="fs-6 fw-normal text-muted">/ {users.length}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Section Tabs + Search + Category Filter Pills */}
+          <div className="card p-3 mb-4 border-0 shadow-sm rounded-4" style={{ background: '#ffffff' }}>
+            <div className="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-3">
+              {/* Management Tabs */}
+              <div className="d-flex gap-2 flex-wrap">
+                <button
+                  className={`btn btn-sm rounded-pill px-3 fw-semibold ${activeTab === 'reports' ? 'btn-dark' : 'btn-outline-secondary'}`}
+                  onClick={() => setActiveTab('reports')}
+                >
+                  <i className="bi bi-box-seam me-1"></i>Reports ({reports.length})
+                </button>
+                <button
+                  className={`btn btn-sm rounded-pill px-3 fw-semibold ${activeTab === 'claims' ? 'btn-dark' : 'btn-outline-secondary'}`}
+                  onClick={() => setActiveTab('claims')}
+                >
+                  <i className="bi bi-patch-check me-1"></i>Claims ({claims.length})
+                </button>
+                <button
+                  className={`btn btn-sm rounded-pill px-3 fw-semibold ${activeTab === 'users' ? 'btn-dark' : 'btn-outline-secondary'}`}
+                  onClick={() => setActiveTab('users')}
+                >
+                  <i className="bi bi-people me-1"></i>Users ({users.length})
+                </button>
+              </div>
+
+              <div className="d-flex align-items-center gap-2 flex-wrap">
+                <div className="input-group input-group-sm" style={{ minWidth: '260px' }}>
+                  <span className="input-group-text bg-light border-0"><i className="bi bi-search text-muted"></i></span>
+                  <input
+                    type="text"
+                    className="form-control bg-light border-0 py-2"
+                    placeholder={
+                      activeTab === 'reports'
+                        ? 'Search item, zone, category, reporter...'
+                        : activeTab === 'claims'
+                        ? 'Search claim ID, item, claimant, owner...'
+                        : 'Search name, email, phone, role...'
+                    }
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                  />
+                </div>
+                <button className="btn btn-sm btn-outline-dark rounded-pill px-3" onClick={loadAll}>
+                  <i className="bi bi-arrow-clockwise me-1"></i>Refresh
+                </button>
+              </div>
+            </div>
+
+            {/* Category & Type / Role Filter Pills (No Dropdowns) */}
+            {activeTab !== 'users' ? (
+              <div className="d-flex flex-wrap align-items-center gap-2 pt-2 border-top">
+                <span className="extra-small text-uppercase fw-bold text-muted me-1">Category:</span>
+                {categories.map((cat) => (
+                  <button
+                    key={cat}
+                    className={`btn btn-sm rounded-pill px-3 py-1 ${
+                      selectedCategory === cat ? 'btn-success' : 'btn-light text-dark border'
+                    }`}
+                    onClick={() => setSelectedCategory(cat)}
+                  >
+                    {cat}
+                  </button>
+                ))}
+                <span className="vr mx-1"></span>
+                <span className="extra-small text-uppercase fw-bold text-muted me-1">Type:</span>
+                {['All', 'Lost', 'Found'].map((t) => (
+                  <button
+                    key={t}
+                    className={`btn btn-sm rounded-pill px-3 py-1 ${
+                      selectedType === t ? 'btn-dark' : 'btn-light text-dark border'
+                    }`}
+                    onClick={() => setSelectedType(t)}
+                  >
+                    {t}
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 pt-2 border-top">
+                <div className="d-flex flex-wrap align-items-center gap-2">
+                  <span className="extra-small text-uppercase fw-bold text-muted me-1">Role:</span>
+                  {['All', 'Admin', 'User'].map((r) => (
+                    <button
+                      key={r}
+                      className={`btn btn-sm rounded-pill px-3 py-1 ${
+                        selectedRole === r ? 'btn-dark' : 'btn-light text-dark border'
+                      }`}
+                      onClick={() => setSelectedRole(r)}
+                    >
+                      {r}
+                    </button>
+                  ))}
+                </div>
+                <button
+                  className={`btn btn-sm rounded-pill px-3 fw-semibold ${showAddUser ? 'btn-outline-secondary' : 'btn-success'}`}
+                  onClick={() => {
+                    setShowAddUser((prev) => !prev);
+                    setAddUserError('');
+                  }}
+                >
+                  <i className={`bi ${showAddUser ? 'bi-x-lg' : 'bi-person-plus-fill'} me-1`}></i>
+                  {showAddUser ? 'Close Form' : 'Add Account'}
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* Add Account Inline Form */}
+          {activeTab === 'users' && showAddUser && (
+            <div className="card p-4 mb-4 border-0 shadow-sm rounded-4" style={{ background: '#ffffff' }}>
+              <h6 className="fw-bold text-dark mb-3">
+                <i className="bi bi-person-plus text-success me-2"></i>Create New Account
+              </h6>
+              {addUserError && (
+                <div className="alert alert-danger py-2 small rounded-3">{addUserError}</div>
+              )}
+              <form onSubmit={handleCreateUser}>
+                <div className="row g-3">
+                  <div className="col-md-3">
+                    <label className="form-label extra-small text-uppercase fw-bold text-muted">Full Name</label>
+                    <input
+                      type="text"
+                      className="form-control form-control-sm bg-light border-0 py-2"
+                      placeholder="e.g. Vanya Sodhi"
+                      required
+                      minLength={2}
+                      value={newUser.username}
+                      onChange={(e) => setNewUser((p) => ({ ...p, username: e.target.value }))}
+                    />
+                  </div>
+                  <div className="col-md-3">
+                    <label className="form-label extra-small text-uppercase fw-bold text-muted">Email</label>
+                    <input
+                      type="email"
+                      className="form-control form-control-sm bg-light border-0 py-2"
+                      placeholder="user@gmail.com"
+                      required
+                      value={newUser.useremail}
+                      onChange={(e) => setNewUser((p) => ({ ...p, useremail: e.target.value }))}
+                    />
+                  </div>
+                  <div className="col-md-2">
+                    <label className="form-label extra-small text-uppercase fw-bold text-muted">Password</label>
+                    <input
+                      type="password"
+                      className="form-control form-control-sm bg-light border-0 py-2"
+                      placeholder="Min 6 chars"
+                      required
+                      minLength={6}
+                      value={newUser.userpassword}
+                      onChange={(e) => setNewUser((p) => ({ ...p, userpassword: e.target.value }))}
+                    />
+                  </div>
+                  <div className="col-md-2">
+                    <label className="form-label extra-small text-uppercase fw-bold text-muted">Phone</label>
+                    <input
+                      type="text"
+                      className="form-control form-control-sm bg-light border-0 py-2"
+                      placeholder="+91 98..."
+                      value={newUser.contactPhone}
+                      onChange={(e) => setNewUser((p) => ({ ...p, contactPhone: e.target.value }))}
+                    />
+                  </div>
+                  <div className="col-md-2">
+                    <label className="form-label extra-small text-uppercase fw-bold text-muted d-block">Privilege</label>
+                    <div className="d-flex gap-2">
+                      {['user', 'admin'].map((r) => (
+                        <button
+                          key={r}
+                          type="button"
+                          className={`btn btn-sm rounded-pill px-3 py-1 flex-fill text-capitalize ${
+                            newUser.role === r ? 'btn-dark' : 'btn-light text-dark border'
+                          }`}
+                          onClick={() => setNewUser((p) => ({ ...p, role: r }))}
+                        >
+                          {r}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+                <div className="d-flex justify-content-end gap-2 mt-3">
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-outline-secondary rounded-pill px-3"
+                    onClick={() => setShowAddUser(false)}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="btn btn-sm btn-success rounded-pill px-4"
+                    disabled={creatingUser}
+                  >
+                    {creatingUser ? 'Creating...' : 'Create Account'}
+                  </button>
+                </div>
+              </form>
+            </div>
+          )}
+
+          {/* Content Table */}
+          <div className="card p-3 border-0 shadow-sm rounded-4" style={{ background: '#ffffff' }}>
+            <div className="table-responsive">
+              {loading ? (
+                <div className="text-center py-5">
+                  <div className="spinner-border text-success" role="status"></div>
+                </div>
+              ) : activeTab === 'reports' ? (
+                <table className="table table-hover align-middle mb-0">
+                  <thead>
+                    <tr className="extra-small text-uppercase text-muted border-bottom">
+                      <th>Type</th>
+                      <th>Item &amp; Category</th>
+                      <th>Reporter</th>
+                      <th>Location &amp; Date</th>
+                      <th>Status</th>
+                      <th className="text-end">Recover / Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filteredReports.length === 0 ? (
+                      <tr>
+                        <td colSpan="6" className="text-center py-4 text-muted">
+                          No reports found matching your criteria.
+                        </td>
+                      </tr>
+                    ) : (
+                      filteredReports.map((report) => {
+                        const reportId = report._id || report.id;
+                        const status = report.status || 'Searching';
+                        return (
+                          <tr key={reportId}>
+                            <td>
+                              <span className={`badge rounded-pill ${report.type === 'lost' ? 'bg-danger' : 'bg-success'}`}>
+                                {report.type?.toUpperCase()}
+                              </span>
+                            </td>
+                            <td>
+                              <strong className="text-dark d-block">{report.itemName}</strong>
+                              <span className="badge bg-light text-dark border me-1">{report.category || 'Other'}</span>
+                              {report.color && <span className="extra-small text-muted">{report.color}</span>}
+                            </td>
+                            <td>
+                              <div className="small text-dark">{report.postedBy || 'Student'}</div>
+                              <span className="extra-small text-muted">{report.postedByEmail || '—'}</span>
+                            </td>
+                            <td>
+                              <div className="small text-dark">{report.zone || '—'}</div>
+                              <span className="extra-small text-muted">{report.date}</span>
+                            </td>
+                            <td>
+                              <span className={`badge rounded-pill px-3 py-2 ${REPORT_STATUS_BADGE[status] || 'bg-secondary text-white'}`}>
+                                {status}
+                              </span>
+                            </td>
+                            <td className="text-end">
+                              <div className="d-inline-flex gap-2">
+                                {status !== 'Verified' && status !== 'Returned' && (
+                                  <button
+                                    className="btn btn-sm btn-outline-primary rounded-pill px-3"
+                                    onClick={() => handleUpdateReportStatus(reportId, 'Verified')}
+                                    title="Verify report"
+                                  >
+                                    <i className="bi bi-check2 me-1"></i>Verify
+                                  </button>
+                                )}
+                                {status !== 'Returned' && (
+                                  <button
+                                    className="btn btn-sm btn-success rounded-pill px-3"
+                                    onClick={() => handleUpdateReportStatus(reportId, 'Returned')}
+                                    title="Mark item as recovered / returned"
+                                  >
+                                    <i className="bi bi-box-arrow-in-down-left me-1"></i>Recover
+                                  </button>
+                                )}
+                                <button
+                                  className="btn btn-sm btn-outline-danger rounded-pill px-3"
+                                  onClick={() => handleDeleteReport(reportId)}
+                                  title="Delete report"
+                                >
+                                  <i className="bi bi-trash3"></i>
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })
+                    )}
+                  </tbody>
+                </table>
+              ) : activeTab === 'claims' ? (
+                <table className="table table-hover align-middle mb-0">
+                  <thead>
+                    <tr className="extra-small text-uppercase text-muted border-bottom">
+                      <th>Claim &amp; Category</th>
+                      <th>Claimant</th>
+                      <th>Owner / Finder</th>
+                      <th>Proof</th>
+                      <th>Status</th>
+                      <th className="text-end">Recover / Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filteredClaims.length === 0 ? (
+                      <tr>
+                        <td colSpan="6" className="text-center py-4 text-muted">
+                          No claims found matching your criteria.
+                        </td>
+                      </tr>
+                    ) : (
+                      filteredClaims.map((claim) => {
+                        const cat = reportCategoryById[claim.reportId] || reportCategoryById[claim.itemId] || 'Other';
+                        const isReturned = (claim.status || '').toLowerCase().includes('returned');
+                        const isRejected = (claim.status || '').toLowerCase().includes('rejected');
+                        return (
+                          <tr key={claim._id || claim.claimId}>
+                            <td>
+                              <strong className="text-dark d-block">{claim.itemName || 'Item Claim'}</strong>
+                              <span className="badge bg-light text-dark border me-1">{cat}</span>
+                              <span className="extra-small text-muted">{claim.claimId}</span>
+                            </td>
+                            <td>
+                              <div className="small text-dark">{claim.claimantName || claim.claimedBy}</div>
+                              <span className="extra-small text-muted">{claim.claimantEmail || claim.claimedByEmail}</span>
+                            </td>
+                            <td>
+                              <div className="small text-dark">{claim.ownerName || claim.reporter || '—'}</div>
+                              <span className="extra-small text-muted">{claim.ownerEmail || claim.reporterEmail || '—'}</span>
+                            </td>
+                            <td style={{ maxWidth: '220px' }}>
+                              <span className="small text-muted d-block text-truncate" title={claim.proofDetails || claim.providedProof}>
+                                {claim.proofDetails || claim.providedProof || '—'}
+                              </span>
+                            </td>
+                            <td>
+                              <span className={`badge rounded-pill px-3 py-2 ${getClaimStatusBadge(claim.status)}`}>
+                                {claim.status}
+                              </span>
+                            </td>
+                            <td className="text-end">
+                              <div className="d-inline-flex gap-2">
+                                {!isReturned && !isRejected && (
+                                  <button
+                                    className="btn btn-sm btn-outline-primary rounded-pill px-3"
+                                    onClick={() => handleUpdateClaimStatus(claim, 'Approved')}
+                                  >
+                                    Approve
+                                  </button>
+                                )}
+                                {!isReturned && (
+                                  <button
+                                    className="btn btn-sm btn-success rounded-pill px-3"
+                                    onClick={() => handleUpdateClaimStatus(claim, 'Returned')}
+                                    title="Mark claim and item recovered"
+                                  >
+                                    <i className="bi bi-check-circle me-1"></i>Recover
+                                  </button>
+                                )}
+                                {!isRejected && !isReturned && (
+                                  <button
+                                    className="btn btn-sm btn-outline-warning text-dark rounded-pill px-3"
+                                    onClick={() => handleUpdateClaimStatus(claim, 'Rejected')}
+                                  >
+                                    Reject
+                                  </button>
+                                )}
+                                <button
+                                  className="btn btn-sm btn-outline-danger rounded-pill px-3"
+                                  onClick={() => handleDeleteClaim(claim.claimId)}
+                                  title="Delete claim"
+                                >
+                                  <i className="bi bi-trash3"></i>
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })
+                    )}
+                  </tbody>
+                </table>
+              ) : (
+                <table className="table table-hover align-middle mb-0">
+                  <thead>
+                    <tr className="extra-small text-uppercase text-muted border-bottom">
+                      <th>User</th>
+                      <th>Email</th>
+                      <th>Phone</th>
+                      <th>Role</th>
+                      <th className="text-end">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filteredUsers.length === 0 ? (
+                      <tr>
+                        <td colSpan="5" className="text-center py-4 text-muted">
+                          No users found matching your criteria.
+                        </td>
+                      </tr>
+                    ) : (
+                      filteredUsers.map((u) => {
+                        const isSelf = currentUser && (currentUser._id === u._id || currentUser.useremail === u.useremail);
+                        return (
+                          <tr key={u._id}>
+                            <td>
+                              <strong className="text-dark d-block">{u.username}</strong>
+                              <span className="extra-small text-muted">
+                                Joined {u.createdAt ? new Date(u.createdAt).toLocaleDateString() : '—'}
+                              </span>
+                            </td>
+                            <td className="small text-dark">{u.useremail}</td>
+                            <td className="small text-muted">{u.contactPhone || '—'}</td>
+                            <td>
+                              <span className={`badge rounded-pill px-3 py-2 ${u.role === 'admin' ? 'bg-dark text-white' : 'bg-light text-dark border'}`}>
+                                {u.role?.toUpperCase()}
+                              </span>
+                            </td>
+                            <td className="text-end">
+                              <div className="d-inline-flex gap-2">
+                                <button
+                                  className={`btn btn-sm rounded-pill px-3 ${u.role === 'admin' ? 'btn-outline-secondary' : 'btn-outline-primary'}`}
+                                  onClick={() => handleToggleUserRole(u)}
+                                  disabled={isSelf}
+                                  title={isSelf ? 'Cannot change your own role' : 'Toggle admin/user privilege'}
+                                >
+                                  {u.role === 'admin' ? 'Set User' : 'Make Admin'}
+                                </button>
+                                <button
+                                  className="btn btn-sm btn-outline-danger rounded-pill px-3"
+                                  onClick={() => handleDeleteUser(u)}
+                                  disabled={isSelf}
+                                  title={isSelf ? 'Cannot delete active admin' : 'Delete user'}
+                                >
+                                  <i className="bi bi-trash3"></i>
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })
+                    )}
+                  </tbody>
+                </table>
+              )}
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  );
+}
