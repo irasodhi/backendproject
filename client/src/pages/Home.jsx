@@ -273,27 +273,27 @@ export default function Home() {
         <div className="recovery-ticker-track">
           <div className="ticker-item">
             <span className="ticker-badge">LIVE RECOVERY</span>
-            <span>🎉 Sophia S. verified &amp; recovered <strong>MacBook Air M2</strong> from Library</span>
+            <span><i className="bi bi-check-circle-fill text-success me-1"></i>Sophia S. verified &amp; recovered <strong>MacBook Air M2</strong> from Library</span>
           </div>
           <div className="ticker-item">
             <span className="ticker-badge">AI MATCH</span>
-            <span>⚡ 96.0% similarity match for <strong>Black Nike Backpack</strong> in Zone 2</span>
+            <span><i className="bi bi-cpu-fill text-success me-1"></i>96.0% similarity match for <strong>Black Nike Backpack</strong> in Zone 2</span>
           </div>
           <div className="ticker-item">
             <span className="ticker-badge">NEW REPORT</span>
-            <span>📍 Alex reported found <strong>AirPods Pro Case</strong> at Cafeteria</span>
+            <span><i className="bi bi-geo-alt-fill text-info me-1"></i>Alex reported found <strong>AirPods Pro Case</strong> at Cafeteria</span>
           </div>
           <div className="ticker-item">
             <span className="ticker-badge">HANDOVER</span>
-            <span>🤝 Verified handover scheduled for <strong>Casio Calculator</strong> at Admin Block</span>
+            <span><i className="bi bi-shield-check text-success me-1"></i>Verified handover scheduled for <strong>Casio Calculator</strong> at Admin Block</span>
           </div>
           <div className="ticker-item">
             <span className="ticker-badge">LIVE RECOVERY</span>
-            <span>🎉 Sophia S. verified &amp; recovered <strong>MacBook Air M2</strong> from Library</span>
+            <span><i className="bi bi-check-circle-fill text-success me-1"></i>Sophia S. verified &amp; recovered <strong>MacBook Air M2</strong> from Library</span>
           </div>
           <div className="ticker-item">
             <span className="ticker-badge">AI MATCH</span>
-            <span>⚡ 96.0% similarity match for <strong>Black Nike Backpack</strong> in Zone 2</span>
+            <span><i className="bi bi-cpu-fill text-success me-1"></i>96.0% similarity match for <strong>Black Nike Backpack</strong> in Zone 2</span>
           </div>
         </div>
       </div>
