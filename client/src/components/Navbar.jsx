@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { NavLink, Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { NotificationsAPI } from '../services/api';
@@ -8,6 +8,8 @@ export default function Navbar() {
   const navigate = useNavigate();
   const [notifications, setNotifications] = useState([]);
   const [bellOpen, setBellOpen] = useState(false);
+  const [bellHovered, setBellHovered] = useState(false);
+  const bellRef = useRef(null);
 
   const fetchNotifs = async () => {
     if (!user?.useremail) {
@@ -28,6 +30,25 @@ export default function Navbar() {
     const interval = setInterval(fetchNotifs, 5000);
     return () => clearInterval(interval);
   }, [user?.useremail]);
+
+  useEffect(() => {
+    if (!bellOpen) return;
+    const handleOutsideClick = (e) => {
+      if (bellRef.current && !bellRef.current.contains(e.target)) {
+        setBellOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutsideClick);
+    return () => document.removeEventListener('mousedown', handleOutsideClick);
+  }, [bellOpen]);
+
+  useEffect(() => {
+    if (!bellOpen || bellHovered) return;
+    const timer = setTimeout(() => {
+      setBellOpen(false);
+    }, 4500);
+    return () => clearTimeout(timer);
+  }, [bellOpen, bellHovered]);
 
   const handleToggleBell = async () => {
     const nextOpen = !bellOpen;
@@ -109,7 +130,12 @@ export default function Navbar() {
             </li>
 
             {/* Notification Center */}
-            <li className="nav-item dropdown ms-lg-2 mt-2 mt-lg-0">
+            <li
+              ref={bellRef}
+              className="nav-item dropdown ms-lg-2 mt-2 mt-lg-0"
+              onMouseEnter={() => setBellHovered(true)}
+              onMouseLeave={() => setBellHovered(false)}
+            >
               <button
                 className="nav-bell-link btn btn-link p-0 position-relative"
                 type="button"
