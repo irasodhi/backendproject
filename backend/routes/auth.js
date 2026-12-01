@@ -203,5 +203,21 @@ router.put('/users/:id/role', async (req, res) => {
 // ─── DELETE /api/auth/users/:id ────────────────────────────────────
 // @desc  Admin: delete a user account
 // @access Private (admin)
+router.delete('/users/:id', protect, async (req, res) => {
+  try {
+    if (req.user.role !== 'admin') {
+      return res.status(403).json({ success: false, message: 'Not authorised. Admin only.' });
+    }
+    if (String(req.user._id) === String(req.params.id)) {
+      return res.status(400).json({ success: false, message: 'Cannot delete your own active admin account.' });
+    }
+    const user = await User.findByIdAndDelete(req.params.id);
+    if (!user) return res.status(404).json({ success: false, message: 'User not found.' });
+    res.json({ success: true, message: 'User deleted successfully.' });
+  } catch (err) {
+    console.error('[DELETE USER ERROR]', err.message);
+    res.status(500).json({ success: false, message: 'Server error.' });
+  }
+});
 
 module.exports = router;
