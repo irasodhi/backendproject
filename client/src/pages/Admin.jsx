@@ -1,21 +1,62 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { ReportsAPI, ClaimsAPI, AuthAPI } from '../services/api';
 import { useAuth } from '../context/AuthContext';
+import {
+  PieChart, Pie, Cell, Tooltip, Legend, ResponsiveContainer,
+} from 'recharts';
 
-const REPORT_STATUS_BADGE = {
-  Searching: 'bg-warning text-dark',
-  Active: 'bg-primary text-white',
-  Verified: 'bg-info text-dark',
-  Claimed: 'bg-secondary text-white',
-  Returned: 'bg-success text-white',
+/* ── Animated count-up hook ───────────────────────────────────────────── */
+function useCountUp(target, dur = 900) {
+  const [val, setVal] = useState(0);
+  const ref = useRef(null);
+  useEffect(() => {
+    if (!target) { setVal(0); return; }
+    let n = 0;
+    const step = Math.max(1, Math.ceil(target / (dur / 25)));
+    ref.current = setInterval(() => {
+      n += step;
+      if (n >= target) { setVal(target); clearInterval(ref.current); } else setVal(n);
+    }, 25);
+    return () => clearInterval(ref.current);
+  }, [target, dur]);
+  return val;
+}
+
+const REPORT_STATUS_STYLE = {
+  Searching: { bg: '#fef3c7', color: '#92400e', border: '#fde68a' },
+  Active:    { bg: '#dbeafe', color: '#1e40af', border: '#bfdbfe' },
+  Verified:  { bg: '#cffafe', color: '#155e75', border: '#a5f3fc' },
+  Claimed:   { bg: '#f3e8ff', color: '#6b21a8', border: '#e9d5ff' },
+  Returned:  { bg: '#d1fae5', color: '#065f46', border: '#a7f3d0' },
 };
 
-function getClaimStatusBadge(status = '') {
+function getClaimStatusStyle(status = '') {
   const s = status.toLowerCase();
-  if (s.includes('returned') || s.includes('recovered')) return 'bg-success text-white';
-  if (s.includes('approved') || s.includes('confirmed')) return 'bg-primary text-white';
-  if (s.includes('rejected')) return 'bg-danger text-white';
-  return 'bg-warning text-dark';
+  if (s.includes('returned')) return { bg: '#d1fae5', color: '#065f46', border: '#a7f3d0' };
+  if (s.includes('approved') || s.includes('confirmed')) return { bg: '#dbeafe', color: '#1e40af', border: '#bfdbfe' };
+  if (s.includes('rejected')) return { bg: '#fee2e2', color: '#991b1b', border: '#fecaca' };
+  return { bg: '#fef3c7', color: '#92400e', border: '#fde68a' };
+}
+
+const REPORT_PIE_COLORS = ['#ef4444', '#10b981', '#3b82f6'];
+const CATEGORY_PIE_COLORS = ['#059669', '#0ea5e9', '#8b5cf6', '#f59e0b', '#ec4899', '#14b8a6', '#6366f1', '#84cc16'];
+
+function PieTooltip({ active, payload }) {
+  if (!active || !payload?.length) return null;
+  const d = payload[0];
+  return (
+    <div style={{
+      background: '#041512',
+      color: '#fff',
+      border: '1px solid rgba(52,211,153,0.45)',
+      borderRadius: 10,
+      padding: '8px 14px',
+      boxShadow: '0 8px 24px rgba(0,0,0,0.25)',
+    }}>
+      <div style={{ fontSize: 12, fontWeight: 700, color: '#6ee7b7' }}>{d.name}</div>
+      <div style={{ fontSize: 12, marginTop: 2 }}>{d.value} item{d.value !== 1 ? 's' : ''}</div>
+    </div>
+  );
 }
 
 export default function Admin() {
@@ -54,18 +95,10 @@ export default function Admin() {
         ClaimsAPI.getAll(),
         AuthAPI.getUsers(),
       ]);
-      if (rRes.status === 'fulfilled' && rRes.value.reports) {
-        setReports(rRes.value.reports);
-      }
-      if (sRes.status === 'fulfilled' && sRes.value.stats) {
-        setStats(sRes.value.stats);
-      }
-      if (cRes.status === 'fulfilled' && cRes.value.claims) {
-        setClaims(cRes.value.claims);
-      }
-      if (uRes.status === 'fulfilled' && uRes.value.users) {
-        setUsers(uRes.value.users);
-      }
+      if (rRes.status === 'fulfilled' && rRes.value.reports) setReports(rRes.value.reports);
+      if (sRes.status === 'fulfilled' && sRes.value.stats) setStats(sRes.value.stats);
+      if (cRes.status === 'fulfilled' && cRes.value.claims) setClaims(cRes.value.claims);
+      if (uRes.status === 'fulfilled' && uRes.value.users) setUsers(uRes.value.users);
     } catch (err) {
       console.error(err);
     } finally {
@@ -73,7 +106,7 @@ export default function Admin() {
     }
   };
 
-  // Map reportId -> category for enriching claims with their report category
+  // Map reportId -> category for enriching claims
   const reportCategoryById = useMemo(() => {
     const map = {};
     reports.forEach((r) => {
@@ -83,25 +116,38 @@ export default function Admin() {
     return map;
   }, [reports]);
 
-  // Unique categories across all reports
+  // Unique categories
   const categories = useMemo(() => {
     const set = new Set(['All']);
-    reports.forEach((r) => {
-      if (r.category) set.add(r.category);
-    });
+    reports.forEach((r) => { if (r.category) set.add(r.category); });
     return Array.from(set);
   }, [reports]);
 
-  // ── Report Actions ─────────────────────────────────────────────────
-  const handleUpdateReportStatus = async (id, status) => {
-    try {
-      await ReportsAPI.update(id, { status });
-      await loadAll();
-    } catch (err) {
-      alert(err.message || 'Failed to update status.');
-    }
-  };
+  // ── Pie Chart Data ─────────────────────────────────────────────────
+  const reportBreakdownPie = useMemo(() => [
+    { name: 'Lost', value: stats.totalLost || reports.filter((r) => r.type === 'lost').length },
+    { name: 'Found', value: stats.totalFound || reports.filter((r) => r.type === 'found').length },
+    { name: 'Returned', value: stats.totalReturned || reports.filter((r) => r.status === 'Returned').length },
+  ].filter((d) => d.value > 0), [stats, reports]);
 
+  const categoryPieData = useMemo(() => {
+    const counts = {};
+    reports.forEach((r) => {
+      const c = r.category || 'Other';
+      counts[c] = (counts[c] || 0) + 1;
+    });
+    return Object.entries(counts)
+      .map(([name, value]) => ({ name, value }))
+      .sort((a, b) => b.value - a.value);
+  }, [reports]);
+
+  // ── Animated KPI numbers ───────────────────────────────────────────
+  const animLost = useCountUp(stats.totalLost || 0);
+  const animFound = useCountUp(stats.totalFound || 0);
+  const animReturned = useCountUp(stats.totalReturned || 0);
+  const animClaims = useCountUp(claims.length);
+
+  // ── Report Actions ─────────────────────────────────────────────────
   const handleDeleteReport = async (id) => {
     if (!window.confirm('Are you sure you want to remove this item report from campus inventory?')) return;
     try {
@@ -116,15 +162,6 @@ export default function Admin() {
   const handleUpdateClaimStatus = async (claim, status) => {
     try {
       await ClaimsAPI.updateStatus(claim.claimId, { status });
-      // When recovering/returning a claim, also mark its linked report Returned if found
-      if (status === 'Returned') {
-        const linkedReport = reports.find(
-          (r) => r.id === claim.reportId || r._id === claim.reportId || r.id === claim.itemId
-        );
-        if (linkedReport && linkedReport.status !== 'Returned') {
-          await ReportsAPI.update(linkedReport._id || linkedReport.id, { status: 'Returned' }).catch(() => {});
-        }
-      }
       await loadAll();
     } catch (err) {
       alert(err.message || 'Failed to update claim.');
@@ -168,9 +205,7 @@ export default function Admin() {
     setCreatingUser(true);
     try {
       const res = await AuthAPI.createUser(newUser);
-      if (res.user) {
-        setUsers((prev) => [res.user, ...prev]);
-      }
+      if (res.user) setUsers((prev) => [res.user, ...prev]);
       setNewUser({ username: '', useremail: '', userpassword: '', contactPhone: '', role: 'user' });
       setShowAddUser(false);
     } catch (err) {
@@ -226,501 +261,121 @@ export default function Admin() {
   });
 
   return (
-    <div>
-      {/* Subpage Banner */}
-      <section className="subpage-banner text-center">
-        <div className="container">
-          <div className="subpage-badge fade-in-up">
-            <i className="bi bi-shield-lock-fill text-success"></i> Campus Administration Portal
-          </div>
-          <h1 className="subpage-title fade-in-up delay-1">Security &amp; Inventory Console</h1>
-          <p className="subpage-subtitle mx-auto fade-in-up delay-2 text-white-50">
-            Manage and recover reports by category, oversee claims, and control user privileges.
-          </p>
-        </div>
-      </section>
+    <div style={{ background: 'linear-gradient(160deg, #d1fae5 0%, #ecfdf5 45%, #a7f3d0 100%)', minHeight: '100vh', paddingBottom: 56 }}>
+      <style>{`
+        @keyframes aFadeUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+        .a-card {
+          background: linear-gradient(180deg, #ffffff 0%, #f0fdf4 100%);
+          border: 1.5px solid #6ee7b7;
+          box-shadow: 0 8px 24px rgba(5, 150, 105, 0.08);
+          transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease, border-color 0.25s ease;
+        }
+        .a-card:hover {
+          transform: translateY(-4px);
+          border-color: #059669;
+          box-shadow: 0 18px 36px rgba(5, 150, 105, 0.18);
+        }
+        .a-stat-card {
+          background: rgba(255, 255, 255, 0.08);
+          backdrop-filter: blur(8px);
+          border: 1px solid rgba(52, 211, 153, 0.25);
+          transition: transform 0.22s ease, background 0.22s ease;
+        }
+        .a-stat-card:hover {
+          transform: translateY(-3px);
+          background: rgba(255, 255, 255, 0.14);
+        }
+        .a-pill { transition: transform 0.16s ease, box-shadow 0.16s ease; }
+        .a-pill:hover { transform: translateY(-1.5px); }
+      `}</style>
 
-      <main className="py-5" style={{ backgroundColor: 'var(--bg-main)' }}>
-        <div className="container">
-          {/* Quick Metrics */}
-          <div className="row g-3 mb-4">
-            <div className="col-6 col-md-3">
-              <div className="card p-3 border-0 shadow-sm rounded-4" style={{ background: '#ffffff', borderLeft: '4px solid #ef4444' }}>
-                <span className="small text-muted text-uppercase fw-bold">Lost Reports</span>
-                <div className="fs-2 fw-bold text-danger">{stats.totalLost || 0}</div>
-              </div>
+      {/* Dark-Emerald Hero Header */}
+      <header
+        style={{
+          background: 'linear-gradient(135deg, #031510 0%, #064e3b 55%, #047857 100%)',
+          padding: '28px 0 26px',
+          color: '#fff',
+          position: 'relative',
+          overflow: 'hidden',
+          borderBottom: '1px solid rgba(52, 211, 153, 0.25)',
+        }}
+      >
+        <div style={{ position: 'absolute', top: -70, right: -50, width: 220, height: 220, borderRadius: '50%', background: 'rgba(16, 185, 129, 0.15)', filter: 'blur(24px)' }} />
+        <div className="container position-relative" style={{ zIndex: 2 }}>
+          <div className="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+            <div>
+              <span
+                className="badge rounded-pill px-3 py-1 mb-2 d-inline-flex align-items-center gap-1.5"
+                style={{ background: 'rgba(16, 185, 129, 0.2)', color: '#6ee7b7', border: '1px solid rgba(52, 211, 153, 0.4)', fontSize: 11, fontWeight: 700 }}
+              >
+                <i className="bi bi-shield-lock-fill"></i> CAMPUS ADMINISTRATION PORTAL
+              </span>
+              <h2 className="fw-bold text-white mb-1" style={{ fontFamily: "'Sora',sans-serif" }}>
+                Security &amp; Inventory Console
+              </h2>
+              <p className="mb-0 small" style={{ color: 'rgba(236, 253, 245, 0.72)' }}>
+                Monitor campus analytics, moderate reports &amp; claims, and manage user accounts.
+              </p>
             </div>
-            <div className="col-6 col-md-3">
-              <div className="card p-3 border-0 shadow-sm rounded-4" style={{ background: '#ffffff', borderLeft: '4px solid var(--emerald-primary)' }}>
-                <span className="small text-muted text-uppercase fw-bold">Found Reports</span>
-                <div className="fs-2 fw-bold text-success">{stats.totalFound || 0}</div>
-              </div>
-            </div>
-            <div className="col-6 col-md-3">
-              <div className="card p-3 border-0 shadow-sm rounded-4" style={{ background: '#ffffff', borderLeft: '4px solid #3b82f6' }}>
-                <span className="small text-muted text-uppercase fw-bold">Recovered / Returned</span>
-                <div className="fs-2 fw-bold text-primary">{stats.totalReturned || 0}</div>
-              </div>
-            </div>
-            <div className="col-6 col-md-3">
-              <div className="card p-3 border-0 shadow-sm rounded-4" style={{ background: '#ffffff', borderLeft: '4px solid #8b5cf6' }}>
-                <span className="small text-muted text-uppercase fw-bold">Claims &amp; Users</span>
-                <div className="fs-2 fw-bold text-dark">
-                  {claims.length} <span className="fs-6 fw-normal text-muted">/ {users.length}</span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Section Tabs + Search + Category Filter Pills */}
-          <div className="card p-3 mb-4 border-0 shadow-sm rounded-4" style={{ background: '#ffffff' }}>
-            <div className="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-3">
-              {/* Management Tabs */}
-              <div className="d-flex gap-2 flex-wrap">
-                <button
-                  className={`btn btn-sm rounded-pill px-3 fw-semibold ${activeTab === 'reports' ? 'btn-dark' : 'btn-outline-secondary'}`}
-                  onClick={() => setActiveTab('reports')}
-                >
-                  <i className="bi bi-box-seam me-1"></i>Reports ({reports.length})
-                </button>
-                <button
-                  className={`btn btn-sm rounded-pill px-3 fw-semibold ${activeTab === 'claims' ? 'btn-dark' : 'btn-outline-secondary'}`}
-                  onClick={() => setActiveTab('claims')}
-                >
-                  <i className="bi bi-patch-check me-1"></i>Claims ({claims.length})
-                </button>
-                <button
-                  className={`btn btn-sm rounded-pill px-3 fw-semibold ${activeTab === 'users' ? 'btn-dark' : 'btn-outline-secondary'}`}
-                  onClick={() => setActiveTab('users')}
-                >
-                  <i className="bi bi-people me-1"></i>Users ({users.length})
-                </button>
-              </div>
-
-              <div className="d-flex align-items-center gap-2 flex-wrap">
-                <div className="input-group input-group-sm" style={{ minWidth: '260px' }}>
-                  <span className="input-group-text bg-light border-0"><i className="bi bi-search text-muted"></i></span>
-                  <input
-                    type="text"
-                    className="form-control bg-light border-0 py-2"
-                    placeholder={
-                      activeTab === 'reports'
-                        ? 'Search item, zone, category, reporter...'
-                        : activeTab === 'claims'
-                        ? 'Search claim ID, item, claimant, owner...'
-                        : 'Search name, email, phone, role...'
-                    }
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                  />
-                </div>
-                <button className="btn btn-sm btn-outline-dark rounded-pill px-3" onClick={loadAll}>
-                  <i className="bi bi-arrow-clockwise me-1"></i>Refresh
-                </button>
-              </div>
-            </div>
-
-            {/* Category & Type / Role Filter Pills (No Dropdowns) */}
-            {activeTab !== 'users' ? (
-              <div className="d-flex flex-wrap align-items-center gap-2 pt-2 border-top">
-                <span className="extra-small text-uppercase fw-bold text-muted me-1">Category:</span>
-                {categories.map((cat) => (
-                  <button
-                    key={cat}
-                    className={`btn btn-sm rounded-pill px-3 py-1 ${
-                      selectedCategory === cat ? 'btn-success' : 'btn-light text-dark border'
-                    }`}
-                    onClick={() => setSelectedCategory(cat)}
-                  >
-                    {cat}
-                  </button>
-                ))}
-                <span className="vr mx-1"></span>
-                <span className="extra-small text-uppercase fw-bold text-muted me-1">Type:</span>
-                {['All', 'Lost', 'Found'].map((t) => (
-                  <button
-                    key={t}
-                    className={`btn btn-sm rounded-pill px-3 py-1 ${
-                      selectedType === t ? 'btn-dark' : 'btn-light text-dark border'
-                    }`}
-                    onClick={() => setSelectedType(t)}
-                  >
-                    {t}
-                  </button>
-                ))}
-              </div>
-            ) : (
-              <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 pt-2 border-top">
-                <div className="d-flex flex-wrap align-items-center gap-2">
-                  <span className="extra-small text-uppercase fw-bold text-muted me-1">Role:</span>
-                  {['All', 'Admin', 'User'].map((r) => (
-                    <button
-                      key={r}
-                      className={`btn btn-sm rounded-pill px-3 py-1 ${
-                        selectedRole === r ? 'btn-dark' : 'btn-light text-dark border'
-                      }`}
-                      onClick={() => setSelectedRole(r)}
-                    >
-                      {r}
-                    </button>
-                  ))}
-                </div>
-                <button
-                  className={`btn btn-sm rounded-pill px-3 fw-semibold ${showAddUser ? 'btn-outline-secondary' : 'btn-success'}`}
-                  onClick={() => {
-                    setShowAddUser((prev) => !prev);
-                    setAddUserError('');
-                  }}
-                >
-                  <i className={`bi ${showAddUser ? 'bi-x-lg' : 'bi-person-plus-fill'} me-1`}></i>
-                  {showAddUser ? 'Close Form' : 'Add Account'}
-                </button>
-              </div>
-            )}
+            <button
+              className="btn btn-sm rounded-pill px-3.5 py-2 fw-bold a-pill"
+              onClick={loadAll}
+              style={{ background: '#10b981', color: '#fff', border: 'none', boxShadow: '0 4px 14px rgba(16,185,129,0.35)' }}
+            >
+              <i className="bi bi-arrow-clockwise me-1.5"></i>Refresh Data
+            </button>
           </div>
 
-          {/* Add Account Inline Form */}
-          {activeTab === 'users' && showAddUser && (
-            <div className="card p-4 mb-4 border-0 shadow-sm rounded-4" style={{ background: '#ffffff' }}>
-              <h6 className="fw-bold text-dark mb-3">
-                <i className="bi bi-person-plus text-success me-2"></i>Create New Account
-              </h6>
-              {addUserError && (
-                <div className="alert alert-danger py-2 small rounded-3">{addUserError}</div>
-              )}
-              <form onSubmit={handleCreateUser}>
-                <div className="row g-3">
-                  <div className="col-md-3">
-                    <label className="form-label extra-small text-uppercase fw-bold text-muted">Full Name</label>
-                    <input
-                      type="text"
-                      className="form-control form-control-sm bg-light border-0 py-2"
-                      placeholder="e.g. Vanya Sodhi"
-                      required
-                      minLength={2}
-                      value={newUser.username}
-                      onChange={(e) => setNewUser((p) => ({ ...p, username: e.target.value }))}
-                    />
-                  </div>
-                  <div className="col-md-3">
-                    <label className="form-label extra-small text-uppercase fw-bold text-muted">Email</label>
-                    <input
-                      type="email"
-                      className="form-control form-control-sm bg-light border-0 py-2"
-                      placeholder="user@gmail.com"
-                      required
-                      value={newUser.useremail}
-                      onChange={(e) => setNewUser((p) => ({ ...p, useremail: e.target.value }))}
-                    />
-                  </div>
-                  <div className="col-md-2">
-                    <label className="form-label extra-small text-uppercase fw-bold text-muted">Password</label>
-                    <input
-                      type="password"
-                      className="form-control form-control-sm bg-light border-0 py-2"
-                      placeholder="Min 6 chars"
-                      required
-                      minLength={6}
-                      value={newUser.userpassword}
-                      onChange={(e) => setNewUser((p) => ({ ...p, userpassword: e.target.value }))}
-                    />
-                  </div>
-                  <div className="col-md-2">
-                    <label className="form-label extra-small text-uppercase fw-bold text-muted">Phone</label>
-                    <input
-                      type="text"
-                      className="form-control form-control-sm bg-light border-0 py-2"
-                      placeholder="+91 98..."
-                      value={newUser.contactPhone}
-                      onChange={(e) => setNewUser((p) => ({ ...p, contactPhone: e.target.value }))}
-                    />
-                  </div>
-                  <div className="col-md-2">
-                    <label className="form-label extra-small text-uppercase fw-bold text-muted d-block">Privilege</label>
-                    <div className="d-flex gap-2">
-                      {['user', 'admin'].map((r) => (
-                        <button
-                          key={r}
-                          type="button"
-                          className={`btn btn-sm rounded-pill px-3 py-1 flex-fill text-capitalize ${
-                            newUser.role === r ? 'btn-dark' : 'btn-light text-dark border'
-                          }`}
-                          onClick={() => setNewUser((p) => ({ ...p, role: r }))}
-                        >
-                          {r}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-                <div className="d-flex justify-content-end gap-2 mt-3">
-                  <button
-                    type="button"
-                    className="btn btn-sm btn-outline-secondary rounded-pill px-3"
-                    onClick={() => setShowAddUser(false)}
+          {/* 4 Glassmorphic Stat Cards */}
+          <div className="row g-3">
+            {[
+              { label: 'Lost Reports', value: animLost, icon: 'bi-exclamation-triangle-fill', color: '#f87171', bg: 'rgba(239,68,68,0.18)' },
+              { label: 'Found Reports', value: animFound, icon: 'bi-check-circle-fill', color: '#34d399', bg: 'rgba(16,185,129,0.2)' },
+              { label: 'Returned Items', value: animReturned, icon: 'bi-box-arrow-in-down-left', color: '#60a5fa', bg: 'rgba(59,130,246,0.2)' },
+              { label: 'Claims / Users', value: `${animClaims} / ${users.length}`, icon: 'bi-people-fill', color: '#c084fc', bg: 'rgba(168,85,247,0.2)' },
+            ].map((s, idx) => (
+              <div key={s.label} className="col-6 col-md-3" style={{ animation: `aFadeUp 0.35s ease ${idx * 0.06}s both` }}>
+                <div className="rounded-4 p-3 d-flex align-items-center gap-3 a-stat-card">
+                  <div
+                    className="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0"
+                    style={{ width: 44, height: 44, background: s.bg, color: s.color, fontSize: 19 }}
                   >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    className="btn btn-sm btn-success rounded-pill px-4"
-                    disabled={creatingUser}
-                  >
-                    {creatingUser ? 'Creating...' : 'Create Account'}
-                  </button>
+                    <i className={`bi ${s.icon}`}></i>
+                  </div>
+                  <div>
+                    <div className="fs-4 fw-bold text-white lh-1" style={{ fontFamily: "'Sora',sans-serif" }}>{s.value}</div>
+                    <div style={{ fontSize: 11, color: 'rgba(236,253,245,0.72)', fontWeight: 600, marginTop: 4 }}>{s.label}</div>
+                  </div>
                 </div>
-              </form>
-            </div>
-          )}
-
-          {/* Content Table */}
-          <div className="card p-3 border-0 shadow-sm rounded-4" style={{ background: '#ffffff' }}>
-            <div className="table-responsive">
-              {loading ? (
-                <div className="text-center py-5">
-                  <div className="spinner-border text-success" role="status"></div>
-                </div>
-              ) : activeTab === 'reports' ? (
-                <table className="table table-hover align-middle mb-0">
-                  <thead>
-                    <tr className="extra-small text-uppercase text-muted border-bottom">
-                      <th>Type</th>
-                      <th>Item &amp; Category</th>
-                      <th>Reporter</th>
-                      <th>Location &amp; Date</th>
-                      <th>Status</th>
-                      <th className="text-end">Recover / Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {filteredReports.length === 0 ? (
-                      <tr>
-                        <td colSpan="6" className="text-center py-4 text-muted">
-                          No reports found matching your criteria.
-                        </td>
-                      </tr>
-                    ) : (
-                      filteredReports.map((report) => {
-                        const reportId = report._id || report.id;
-                        const status = report.status || 'Searching';
-                        return (
-                          <tr key={reportId}>
-                            <td>
-                              <span className={`badge rounded-pill ${report.type === 'lost' ? 'bg-danger' : 'bg-success'}`}>
-                                {report.type?.toUpperCase()}
-                              </span>
-                            </td>
-                            <td>
-                              <strong className="text-dark d-block">{report.itemName}</strong>
-                              <span className="badge bg-light text-dark border me-1">{report.category || 'Other'}</span>
-                              {report.color && <span className="extra-small text-muted">{report.color}</span>}
-                            </td>
-                            <td>
-                              <div className="small text-dark">{report.postedBy || 'Student'}</div>
-                              <span className="extra-small text-muted">{report.postedByEmail || '—'}</span>
-                            </td>
-                            <td>
-                              <div className="small text-dark">{report.zone || '—'}</div>
-                              <span className="extra-small text-muted">{report.date}</span>
-                            </td>
-                            <td>
-                              <span className={`badge rounded-pill px-3 py-2 ${REPORT_STATUS_BADGE[status] || 'bg-secondary text-white'}`}>
-                                {status}
-                              </span>
-                            </td>
-                            <td className="text-end">
-                              <div className="d-inline-flex gap-2">
-                                {status !== 'Verified' && status !== 'Returned' && (
-                                  <button
-                                    className="btn btn-sm btn-outline-primary rounded-pill px-3"
-                                    onClick={() => handleUpdateReportStatus(reportId, 'Verified')}
-                                    title="Verify report"
-                                  >
-                                    <i className="bi bi-check2 me-1"></i>Verify
-                                  </button>
-                                )}
-                                {status !== 'Returned' && (
-                                  <button
-                                    className="btn btn-sm btn-success rounded-pill px-3"
-                                    onClick={() => handleUpdateReportStatus(reportId, 'Returned')}
-                                    title="Mark item as recovered / returned"
-                                  >
-                                    <i className="bi bi-box-arrow-in-down-left me-1"></i>Recover
-                                  </button>
-                                )}
-                                <button
-                                  className="btn btn-sm btn-outline-danger rounded-pill px-3"
-                                  onClick={() => handleDeleteReport(reportId)}
-                                  title="Delete report"
-                                >
-                                  <i className="bi bi-trash3"></i>
-                                </button>
-                              </div>
-                            </td>
-                          </tr>
-                        );
-                      })
-                    )}
-                  </tbody>
-                </table>
-              ) : activeTab === 'claims' ? (
-                <table className="table table-hover align-middle mb-0">
-                  <thead>
-                    <tr className="extra-small text-uppercase text-muted border-bottom">
-                      <th>Claim &amp; Category</th>
-                      <th>Claimant</th>
-                      <th>Owner / Finder</th>
-                      <th>Proof</th>
-                      <th>Status</th>
-                      <th className="text-end">Recover / Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {filteredClaims.length === 0 ? (
-                      <tr>
-                        <td colSpan="6" className="text-center py-4 text-muted">
-                          No claims found matching your criteria.
-                        </td>
-                      </tr>
-                    ) : (
-                      filteredClaims.map((claim) => {
-                        const cat = reportCategoryById[claim.reportId] || reportCategoryById[claim.itemId] || 'Other';
-                        const isReturned = (claim.status || '').toLowerCase().includes('returned');
-                        const isRejected = (claim.status || '').toLowerCase().includes('rejected');
-                        return (
-                          <tr key={claim._id || claim.claimId}>
-                            <td>
-                              <strong className="text-dark d-block">{claim.itemName || 'Item Claim'}</strong>
-                              <span className="badge bg-light text-dark border me-1">{cat}</span>
-                              <span className="extra-small text-muted">{claim.claimId}</span>
-                            </td>
-                            <td>
-                              <div className="small text-dark">{claim.claimantName || claim.claimedBy}</div>
-                              <span className="extra-small text-muted">{claim.claimantEmail || claim.claimedByEmail}</span>
-                            </td>
-                            <td>
-                              <div className="small text-dark">{claim.ownerName || claim.reporter || '—'}</div>
-                              <span className="extra-small text-muted">{claim.ownerEmail || claim.reporterEmail || '—'}</span>
-                            </td>
-                            <td style={{ maxWidth: '220px' }}>
-                              <span className="small text-muted d-block text-truncate" title={claim.proofDetails || claim.providedProof}>
-                                {claim.proofDetails || claim.providedProof || '—'}
-                              </span>
-                            </td>
-                            <td>
-                              <span className={`badge rounded-pill px-3 py-2 ${getClaimStatusBadge(claim.status)}`}>
-                                {claim.status}
-                              </span>
-                            </td>
-                            <td className="text-end">
-                              <div className="d-inline-flex gap-2">
-                                {!isReturned && !isRejected && (
-                                  <button
-                                    className="btn btn-sm btn-outline-primary rounded-pill px-3"
-                                    onClick={() => handleUpdateClaimStatus(claim, 'Approved')}
-                                  >
-                                    Approve
-                                  </button>
-                                )}
-                                {!isReturned && (
-                                  <button
-                                    className="btn btn-sm btn-success rounded-pill px-3"
-                                    onClick={() => handleUpdateClaimStatus(claim, 'Returned')}
-                                    title="Mark claim and item recovered"
-                                  >
-                                    <i className="bi bi-check-circle me-1"></i>Recover
-                                  </button>
-                                )}
-                                {!isRejected && !isReturned && (
-                                  <button
-                                    className="btn btn-sm btn-outline-warning text-dark rounded-pill px-3"
-                                    onClick={() => handleUpdateClaimStatus(claim, 'Rejected')}
-                                  >
-                                    Reject
-                                  </button>
-                                )}
-                                <button
-                                  className="btn btn-sm btn-outline-danger rounded-pill px-3"
-                                  onClick={() => handleDeleteClaim(claim.claimId)}
-                                  title="Delete claim"
-                                >
-                                  <i className="bi bi-trash3"></i>
-                                </button>
-                              </div>
-                            </td>
-                          </tr>
-                        );
-                      })
-                    )}
-                  </tbody>
-                </table>
-              ) : (
-                <table className="table table-hover align-middle mb-0">
-                  <thead>
-                    <tr className="extra-small text-uppercase text-muted border-bottom">
-                      <th>User</th>
-                      <th>Email</th>
-                      <th>Phone</th>
-                      <th>Role</th>
-                      <th className="text-end">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {filteredUsers.length === 0 ? (
-                      <tr>
-                        <td colSpan="5" className="text-center py-4 text-muted">
-                          No users found matching your criteria.
-                        </td>
-                      </tr>
-                    ) : (
-                      filteredUsers.map((u) => {
-                        const isSelf = currentUser && (currentUser._id === u._id || currentUser.useremail === u.useremail);
-                        return (
-                          <tr key={u._id}>
-                            <td>
-                              <strong className="text-dark d-block">{u.username}</strong>
-                              <span className="extra-small text-muted">
-                                Joined {u.createdAt ? new Date(u.createdAt).toLocaleDateString() : '—'}
-                              </span>
-                            </td>
-                            <td className="small text-dark">{u.useremail}</td>
-                            <td className="small text-muted">{u.contactPhone || '—'}</td>
-                            <td>
-                              <span className={`badge rounded-pill px-3 py-2 ${u.role === 'admin' ? 'bg-dark text-white' : 'bg-light text-dark border'}`}>
-                                {u.role?.toUpperCase()}
-                              </span>
-                            </td>
-                            <td className="text-end">
-                              <div className="d-inline-flex gap-2">
-                                <button
-                                  className={`btn btn-sm rounded-pill px-3 ${u.role === 'admin' ? 'btn-outline-secondary' : 'btn-outline-primary'}`}
-                                  onClick={() => handleToggleUserRole(u)}
-                                  disabled={isSelf}
-                                  title={isSelf ? 'Cannot change your own role' : 'Toggle admin/user privilege'}
-                                >
-                                  {u.role === 'admin' ? 'Set User' : 'Make Admin'}
-                                </button>
-                                <button
-                                  className="btn btn-sm btn-outline-danger rounded-pill px-3"
-                                  onClick={() => handleDeleteUser(u)}
-                                  disabled={isSelf}
-                                  title={isSelf ? 'Cannot delete active admin' : 'Delete user'}
-                                >
-                                  <i className="bi bi-trash3"></i>
-                                </button>
-                              </div>
-                            </td>
-                          </tr>
-                        );
-                      })
-                    )}
-                  </tbody>
-                </table>
-              )}
-            </div>
+              </div>
+            ))}
           </div>
         </div>
-      </main>
-    </div>
-  );
-}
+      </header>
+
+      <main className="container mt-4">
+        {/* Analytics Pie Charts Row */}
+        <div className="row g-3 mb-4" style={{ animation: 'aFadeUp 0.35s ease both' }}>
+          <div className="col-lg-6">
+            <div className="rounded-4 p-4 a-card h-100">
+              <div className="d-flex align-items-center justify-content-between mb-2">
+                <div>
+                  <h6 className="fw-bold text-dark mb-0" style={{ fontFamily: "'Sora',sans-serif" }}>
+                    <i className="bi bi-pie-chart-fill text-success me-2"></i>Reports &amp; Recovery Breakdown
+                  </h6>
+                  <small className="text-muted">Lost vs Found vs Returned ratio</small>
+                </div>
+                <span className="badge rounded-pill" style={{ background: '#d1fae5', color: '#065f46', fontSize: 11 }}>
+                  {reports.length} Total
+                </span>
+              </div>
+
+              {reportBreakdownPie.length > 0 ? (
+                <ResponsiveContainer width="100%" height={230}>
+                  <PieChart>
+                    <Pie
+                      data={reportBreakdownPie}
+                      cx="50%"
+                      cy="50%"
+                      innerRadius={56}
+                      outerRadius={88}
