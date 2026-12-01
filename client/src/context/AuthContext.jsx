@@ -83,3 +83,87 @@ export function AuthProvider({ children }) {
     throw new Error(res.message || 'Login failed.');
   };
 
+  const signup = async (name, email, password, phone) => {
+    const cleanEmail = email.toLowerCase().trim();
+    const res = await AuthAPI.signup(name, cleanEmail, password, phone);
+    if (res.success && res.user) {
+      const token = res.token || getToken();
+      setUser(res.user);
+      localStorage.setItem('current_user', JSON.stringify(res.user));
+      localStorage.setItem('isLoggedIn', 'true');
+      upsertSavedAccount(res.user, token);
+      return res;
+    }
+    throw new Error(res.message || 'Signup failed.');
+  };
+
+  const switchAccount = (email) => {
+    const targetEmail = (email || '').toLowerCase().trim();
+    const found = accounts.find((a) => a.user?.useremail?.toLowerCase().trim() === targetEmail);
+    if (!found) return null;
+    setToken(found.token);
+    localStorage.setItem('current_user', JSON.stringify(found.user));
+    localStorage.setItem('isLoggedIn', 'true');
+    setUser(found.user);
+    return found.user;
+  };
+
+  const logout = () => {
+    const activeEmail = user?.useremail?.toLowerCase().trim();
+    const remaining = accounts.filter((a) => a.user?.useremail?.toLowerCase().trim() !== activeEmail);
+    setAccounts(remaining);
+    saveAccountsList(remaining);
+
+    if (remaining.length > 0) {
+      const next = remaining[0];
+      setToken(next.token);
+      localStorage.setItem('current_user', JSON.stringify(next.user));
+      localStorage.setItem('isLoggedIn', 'true');
+      setUser(next.user);
+    } else {
+      AuthAPI.logout();
+      setUser(null);
+    }
+  };
+
+  const logoutAll = () => {
+    setAccounts([]);
+    localStorage.removeItem(ACCOUNTS_KEY);
+    AuthAPI.logout();
+    setUser(null);
+  };
+
+  const updateUser = (updatedUser) => {
+    setUser(updatedUser);
+    localStorage.setItem('current_user', JSON.stringify(updatedUser));
+    const token = getToken();
+    if (token) upsertSavedAccount(updatedUser, token);
+  };
+
+  return (
+    <AuthContext.Provider
+      value={{
+        user,
+        accounts,
+        loading,
+        isAuthenticated: !!user,
+        login,
+        signup,
+        switchAccount,
+        logout,
+        logoutAll,
+        updateUser,
+      }}
+    >
+      {children}
+    </AuthContext.Provider>
+  );
+}
+
+export function useAuth() {
+  const ctx = useContext(AuthContext);
+  if (!ctx) {
+    throw new Error('useAuth must be used within an AuthProvider');
+  }
+  return ctx;
+}
