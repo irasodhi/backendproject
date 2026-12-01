@@ -246,3 +246,130 @@ export default function Navbar() {
                   >
                     <span
                       className="rounded-circle d-flex align-items-center justify-content-center text-dark fw-bold"
+                      style={{ width: '22px', height: '22px', fontSize: '0.65rem', background: 'var(--emerald-primary)', color: '#041512' }}
+                    >
+                      {activeInitials}
+                    </span>
+                    <span>{user?.username || 'Student'}</span>
+                  </button>
+                  <ul className="dropdown-menu dropdown-menu-end shadow-lg p-2 rounded-3 border" style={{ minWidth: '260px' }}>
+                    <li className="px-3 py-2 rounded-3 mb-2" style={{ background: 'rgba(0,230,118,0.08)', border: '1px solid rgba(0,230,118,0.25)' }}>
+                      <div className="d-flex align-items-center justify-content-between mb-1">
+                        <small className="text-success text-uppercase extra-small fw-bold">
+                          <i className="bi bi-check-circle-fill me-1"></i>Signed In
+                        </small>
+                        <span className="badge bg-success rounded-pill extra-small" style={{ fontSize: '0.6rem' }}>
+                          Active
+                        </span>
+                      </div>
+                      <strong className="text-dark small d-block text-truncate">{user?.username}</strong>
+                      <span className="extra-small text-muted d-block text-truncate">{user?.useremail}</span>
+                    </li>
+                    <li>
+                      <Link className="dropdown-item small rounded-2 py-2 fw-semibold" to="/dashboard">
+                        <i className="bi bi-speedometer2 text-success me-2 fs-6"></i>My Dashboard
+                      </Link>
+                    </li>
+                    {user?.role === 'admin' && (
+                      <li>
+                        <Link className="dropdown-item small rounded-2 py-2 fw-semibold" to="/admin">
+                          <i className="bi bi-shield-lock text-primary me-2 fs-6"></i>Admin Console
+                        </Link>
+                      </li>
+                    )}
+
+                    {/* Switch Account Section */}
+                    {otherAccounts.length > 0 && (
+                      <>
+                        <li><hr className="dropdown-divider my-2" /></li>
+                        <li className="px-3 py-1">
+                          <small className="text-muted text-uppercase extra-small fw-bold" style={{ fontSize: '0.65rem' }}>
+                            Switch Account ({otherAccounts.length})
+                          </small>
+                        </li>
+                        {otherAccounts.map((acc) => {
+                          const initials = acc.user?.username
+                            ? acc.user.username.split(' ').map(w => w[0]).join('').substring(0, 2).toUpperCase()
+                            : 'U';
+                          return (
+                            <li key={acc.user.useremail}>
+                              <button
+                                className="dropdown-item small rounded-2 py-2 d-flex align-items-center justify-content-between gap-2"
+                                onClick={() => handleSwitchAccount(acc.user.useremail)}
+                              >
+                                <div className="d-flex align-items-center gap-2 text-truncate">
+                                  <span
+                                    className="rounded-circle d-flex align-items-center justify-content-center fw-bold flex-shrink-0"
+                                    style={{ width: '24px', height: '24px', fontSize: '0.65rem', background: '#e2e8f0', color: '#0f172a' }}
+                                  >
+                                    {initials}
+                                  </span>
+                                  <div className="text-truncate">
+                                    <div className="fw-semibold text-dark text-truncate" style={{ fontSize: '0.8rem' }}>
+                                      {acc.user.username}
+                                    </div>
+                                    <div className="extra-small text-muted text-truncate" style={{ fontSize: '0.68rem' }}>
+                                      {acc.user.useremail}
+                                    </div>
+                                  </div>
+                                </div>
+                                {acc.user.role === 'admin' && (
+                                  <span className="badge bg-dark rounded-pill" style={{ fontSize: '0.6rem' }}>Admin</span>
+                                )}
+                              </button>
+                            </li>
+                          );
+                        })}
+                      </>
+                    )}
+
+                    <li>
+                      <Link
+                        className="dropdown-item small rounded-2 py-2 fw-semibold text-primary d-flex align-items-center"
+                        to="/login?addAccount=true"
+                      >
+                        <i className="bi bi-person-plus-fill text-primary me-2 fs-6"></i>Add Another Account
+                      </Link>
+                    </li>
+
+                    <li><hr className="dropdown-divider my-2" /></li>
+                    <li>
+                      <button
+                        className="dropdown-item small text-danger fw-semibold rounded-2 py-2 d-flex align-items-center"
+                        onClick={() => {
+                          const hadOthers = otherAccounts.length > 0;
+                          logout();
+                          if (!hadOthers) navigate('/login');
+                        }}
+                      >
+                        <i className="bi bi-box-arrow-right text-danger me-2 fs-6"></i>
+                        {otherAccounts.length > 0 ? 'Sign Out Current Account' : 'Sign Out'}
+                      </button>
+                    </li>
+                    {otherAccounts.length > 0 && (
+                      <li>
+                        <button
+                          className="dropdown-item small text-danger fw-semibold rounded-2 py-2 d-flex align-items-center"
+                          onClick={() => {
+                            logoutAll();
+                            navigate('/login');
+                          }}
+                        >
+                          <i className="bi bi-box-arrow-left text-danger me-2 fs-6"></i>Sign Out All Accounts
+                        </button>
+                      </li>
+                    )}
+                  </ul>
+                </div>
+              ) : (
+                <Link className="btn btn-emerald-pill btn-arrow-slide py-2 px-3 fs-6" to="/login">
+                  <span>Sign In</span> <i className="bi bi-arrow-right"></i>
+                </Link>
+              )}
+            </li>
+          </ul>
+        </div>
+      </div>
+    </nav>
+  );
+}
