@@ -138,3 +138,123 @@ export default function Admin() {
       setClaims((prev) => prev.filter((c) => c.claimId !== claimId));
     } catch (err) {
       alert(err.message || 'Failed to delete claim.');
+    }
+  };
+
+  // ── User Actions ───────────────────────────────────────────────────
+  const handleToggleUserRole = async (u) => {
+    const nextRole = u.role === 'admin' ? 'user' : 'admin';
+    try {
+      await AuthAPI.updateUserRole(u._id, nextRole);
+      setUsers((prev) => prev.map((item) => (item._id === u._id ? { ...item, role: nextRole } : item)));
+    } catch (err) {
+      alert(err.message || 'Failed to update user role.');
+    }
+  };
+
+  const handleDeleteUser = async (u) => {
+    if (!window.confirm(`Delete user ${u.username} (${u.useremail})?`)) return;
+    try {
+      await AuthAPI.deleteUser(u._id);
+      setUsers((prev) => prev.filter((item) => item._id !== u._id));
+    } catch (err) {
+      alert(err.message || 'Failed to delete user.');
+    }
+  };
+
+  const handleCreateUser = async (e) => {
+    e.preventDefault();
+    setAddUserError('');
+    setCreatingUser(true);
+    try {
+      const res = await AuthAPI.createUser(newUser);
+      if (res.user) {
+        setUsers((prev) => [res.user, ...prev]);
+      }
+      setNewUser({ username: '', useremail: '', userpassword: '', contactPhone: '', role: 'user' });
+      setShowAddUser(false);
+    } catch (err) {
+      setAddUserError(err.message || 'Failed to create account.');
+    } finally {
+      setCreatingUser(false);
+    }
+  };
+
+  // ── Filtered Lists ─────────────────────────────────────────────────
+  const filteredReports = reports.filter((r) => {
+    if (selectedCategory !== 'All' && (r.category || 'Other') !== selectedCategory) return false;
+    if (selectedType !== 'All' && r.type !== selectedType.toLowerCase()) return false;
+    if (!searchTerm) return true;
+    const s = searchTerm.toLowerCase();
+    return (
+      (r.itemName || '').toLowerCase().includes(s) ||
+      (r.zone || '').toLowerCase().includes(s) ||
+      (r.category || '').toLowerCase().includes(s) ||
+      (r.postedBy || '').toLowerCase().includes(s) ||
+      (r.postedByEmail || '').toLowerCase().includes(s)
+    );
+  });
+
+  const filteredClaims = claims.filter((c) => {
+    const cat = reportCategoryById[c.reportId] || reportCategoryById[c.itemId] || '';
+    if (selectedCategory !== 'All' && cat !== selectedCategory) return false;
+    if (selectedType !== 'All' && (c.reportType || '').toLowerCase() !== selectedType.toLowerCase()) return false;
+    if (!searchTerm) return true;
+    const s = searchTerm.toLowerCase();
+    return (
+      (c.claimId || '').toLowerCase().includes(s) ||
+      (c.itemName || '').toLowerCase().includes(s) ||
+      (c.claimantName || '').toLowerCase().includes(s) ||
+      (c.claimantEmail || '').toLowerCase().includes(s) ||
+      (c.ownerName || '').toLowerCase().includes(s) ||
+      (c.ownerEmail || '').toLowerCase().includes(s) ||
+      (c.status || '').toLowerCase().includes(s) ||
+      cat.toLowerCase().includes(s)
+    );
+  });
+
+  const filteredUsers = users.filter((u) => {
+    if (selectedRole !== 'All' && u.role !== selectedRole.toLowerCase()) return false;
+    if (!searchTerm) return true;
+    const s = searchTerm.toLowerCase();
+    return (
+      (u.username || '').toLowerCase().includes(s) ||
+      (u.useremail || '').toLowerCase().includes(s) ||
+      (u.contactPhone || '').toLowerCase().includes(s) ||
+      (u.role || '').toLowerCase().includes(s)
+    );
+  });
+
+  return (
+    <div>
+      {/* Subpage Banner */}
+      <section className="subpage-banner text-center">
+        <div className="container">
+          <div className="subpage-badge fade-in-up">
+            <i className="bi bi-shield-lock-fill text-success"></i> Campus Administration Portal
+          </div>
+          <h1 className="subpage-title fade-in-up delay-1">Security &amp; Inventory Console</h1>
+          <p className="subpage-subtitle mx-auto fade-in-up delay-2 text-white-50">
+            Manage and recover reports by category, oversee claims, and control user privileges.
+          </p>
+        </div>
+      </section>
+
+      <main className="py-5" style={{ backgroundColor: 'var(--bg-main)' }}>
+        <div className="container">
+          {/* Quick Metrics */}
+          <div className="row g-3 mb-4">
+            <div className="col-6 col-md-3">
+              <div className="card p-3 border-0 shadow-sm rounded-4" style={{ background: '#ffffff', borderLeft: '4px solid #ef4444' }}>
+                <span className="small text-muted text-uppercase fw-bold">Lost Reports</span>
+                <div className="fs-2 fw-bold text-danger">{stats.totalLost || 0}</div>
+              </div>
+            </div>
+            <div className="col-6 col-md-3">
+              <div className="card p-3 border-0 shadow-sm rounded-4" style={{ background: '#ffffff', borderLeft: '4px solid var(--emerald-primary)' }}>
+                <span className="small text-muted text-uppercase fw-bold">Found Reports</span>
+                <div className="fs-2 fw-bold text-success">{stats.totalFound || 0}</div>
+              </div>
+            </div>
+            <div className="col-6 col-md-3">
+              <div className="card p-3 border-0 shadow-sm rounded-4" style={{ background: '#ffffff', borderLeft: '4px solid #3b82f6' }}>
