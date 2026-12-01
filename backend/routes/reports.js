@@ -135,3 +135,77 @@ router.post('/', optionalAuth, async (req, res) => {
 
     const report = await Report.create({
       id: req.body.id || genReportId(),
+      type,
+      itemName: itemName.trim(),
+      category: category || 'Other',
+      electronicType: req.body.electronicType || req.body.subcategory || '',
+      subcategory: req.body.subcategory || req.body.electronicType || '',
+      color: color || '',
+      zone: zone || '',
+      date,
+      description: description || '',
+      hiddenDetails: hiddenDetails || '',
+      image: image || '',
+      postedBy: name,
+      postedByEmail: email,
+      contactPhone: contactPhone || (req.user ? req.user.contactPhone : '') || '',
+      status: 'Searching',
+      userId: req.user ? req.user._id : null,
+    });
+
+    res.status(201).json({ success: true, message: 'Report submitted successfully!', report });
+  } catch (err) {
+    console.error('[CREATE REPORT ERROR]', err.message);
+    res.status(500).json({ success: false, message: 'Server error creating report.' });
+  }
+});
+
+// ─── PUT /api/reports/:id ───────────────────────────────────────────
+// @desc  Update report (status or details) — only the owner or admin
+// @access Private
+router.put('/:id', protect, async (req, res) => {
+  try {
+    const report = await findReportByParam(req.params.id);
+    if (!report) return res.status(404).json({ success: false, message: 'Report not found.' });
+
+    // Only the poster or admin can edit
+    if (!isOwnerOrAdmin(report, req.user)) {
+      return res.status(403).json({ success: false, message: 'Not authorised to update this report.' });
+    }
+
+    const allowedFields = ['itemName', 'category', 'color', 'zone', 'date', 'description',
+      'hiddenDetails', 'image', 'contactPhone', 'status'];
+
+    allowedFields.forEach((field) => {
+      if (req.body[field] !== undefined) report[field] = req.body[field];
+    });
+
+    await report.save();
+    res.json({ success: true, message: 'Report updated.', report });
+  } catch (err) {
+    console.error('[UPDATE REPORT ERROR]', err.message);
+    res.status(500).json({ success: false, message: 'Server error.' });
+  }
+});
+
+// ─── DELETE /api/reports/:id ────────────────────────────────────────
+// @desc  Delete a report — only owner or admin
+// @access Private
+router.delete('/:id', protect, async (req, res) => {
+  try {
+    const report = await findReportByParam(req.params.id);
+    if (!report) return res.status(404).json({ success: false, message: 'Report not found.' });
+
+    if (!isOwnerOrAdmin(report, req.user)) {
+      return res.status(403).json({ success: false, message: 'Not authorised to delete this report.' });
+    }
+
+    await report.deleteOne();
+    res.json({ success: true, message: 'Report deleted successfully.' });
+  } catch (err) {
+    console.error('[DELETE REPORT ERROR]', err.message);
+    res.status(500).json({ success: false, message: 'Server error.' });
+  }
+});
+
+module.exports = router;
