@@ -573,3 +573,249 @@ export default function Report() {
                               <img
                                 src={imagePreview}
                                 alt="Uploaded preview"
+                                style={{ width: 56, height: 56, objectFit: 'cover', borderRadius: 10, border: '2px solid #10b981' }}
+                              />
+                              <div>
+                                <div className="fw-bold text-success small">Photo attached</div>
+                                <div className="text-muted" style={{ fontSize: 11 }}>Click to replace</div>
+                              </div>
+                            </div>
+                            <button type="button" onClick={removeImage} className="btn btn-sm btn-outline-danger rounded-pill px-2.5">
+                              Remove
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    <div>
+                      <div className="d-flex justify-content-between align-items-center mb-1">
+                        <label className="form-label small fw-bold text-dark mb-0">Distinguishing Details</label>
+                        <span className="text-muted" style={{ fontSize: 11 }}>{description.length} / 500</span>
+                      </div>
+                      <div className="d-flex flex-wrap gap-1 mb-2">
+                        {TRAIT_CHIPS.map((trait) => (
+                          <button
+                            key={trait}
+                            type="button"
+                            onClick={() => appendTrait(trait)}
+                            className="btn btn-sm rounded-pill px-2 py-0.5 r-chip"
+                            style={{ fontSize: 11, background: '#f1f5f9', color: '#475569', border: '1px solid #e2e8f0' }}
+                          >
+                            + {trait}
+                          </button>
+                        ))}
+                      </div>
+                      <textarea
+                        rows="3"
+                        className="form-control bg-light"
+                        placeholder="Describe unique marks, stickers, exact spot, or visible accessories..."
+                        maxLength="500"
+                        value={description}
+                        onChange={(e) => setDescription(e.target.value)}
+                      />
+                    </div>
+                  </div>
+                )}
+
+                {/* Wizard Footer Navigation */}
+                <div className="d-flex justify-content-between align-items-center pt-3 mt-3 border-top">
+                  <button
+                    type="button"
+                    disabled={step === 1}
+                    onClick={() => { setFeedback(null); setStep((s) => Math.max(1, s - 1)); }}
+                    className="btn btn-sm btn-outline-secondary rounded-pill px-3 py-1.5 fw-semibold"
+                  >
+                    <i className="bi bi-arrow-left me-1"></i>Back
+                  </button>
+
+                  {step < 3 ? (
+                    <button
+                      key="btn-next-step"
+                      type="button"
+                      onClick={handleNext}
+                      className="btn btn-sm btn-dark rounded-pill px-4 py-1.5 fw-bold r-chip"
+                    >
+                      Next Step <i className="bi bi-arrow-right ms-1"></i>
+                    </button>
+                  ) : (
+                    <button
+                      key="btn-submit-report"
+                      type="button"
+                      id="btn-submit-report"
+                      disabled={loading}
+                      onClick={handleSubmit}
+                      className="btn btn-sm rounded-pill px-4 py-2 fw-bold text-white shadow-sm r-chip"
+                      style={{
+                        background: isLost
+                          ? 'linear-gradient(135deg, #dc2626, #ef4444)'
+                          : 'linear-gradient(135deg, #059669, #10b981)',
+                        border: 'none',
+                      }}
+                    >
+                      {loading ? 'Publishing…' : `Publish ${type.toUpperCase()} Report`}
+                      <i className="bi bi-check-circle-fill ms-1.5"></i>
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* RIGHT COLUMN: Compact Live Card Preview + Readiness */}
+            <div className="col-lg-5">
+              <div className="rounded-4 p-3 p-md-4 shadow-sm h-100 d-flex flex-column justify-content-between r-box-hover">
+                <div>
+                  {/* Readiness Bar */}
+                  <div className="mb-3 pb-3 border-bottom">
+                    <div className="d-flex justify-content-between align-items-center mb-1.5">
+                      <span className="small fw-bold text-dark">
+                        <i className="bi bi-stars text-warning me-1"></i>AI Match Readiness
+                      </span>
+                      <span
+                        className="badge rounded-pill fw-bold"
+                        style={{
+                          background: readinessPct >= 80 ? '#d1fae5' : readinessPct >= 50 ? '#fef3c7' : '#f1f5f9',
+                          color: readinessPct >= 80 ? '#065f46' : readinessPct >= 50 ? '#92400e' : '#475569',
+                        }}
+                      >
+                        {readinessPct}%
+                      </span>
+                    </div>
+                    <div style={{ height: 6, borderRadius: 99, background: '#e2e8f0', overflow: 'hidden' }} className="mb-2">
+                      <div
+                        style={{
+                          width: `${readinessPct}%`,
+                          height: '100%',
+                          borderRadius: 99,
+                          background: readinessPct >= 80 ? '#10b981' : readinessPct >= 50 ? '#f59e0b' : '#64748b',
+                          transition: 'width 0.35s ease, background 0.35s ease',
+                        }}
+                      />
+                    </div>
+                    <div className="d-flex flex-wrap gap-2">
+                      {readinessChecks.map((chk) => (
+                        <span key={chk.label} style={{ fontSize: 11 }} className={chk.done ? 'text-dark fw-medium' : 'text-muted'}>
+                          <i className={`bi ${chk.done ? 'bi-check-circle-fill text-success' : 'bi-circle text-muted'} me-1`}></i>
+                          {chk.label}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Live Preview */}
+                  <div className="d-flex justify-content-between align-items-center mb-2">
+                    <span style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', color: '#64748b' }}>
+                      Live Feed Preview
+                    </span>
+                    <span
+                      className="badge rounded-pill"
+                      style={{ background: isLost ? '#ef4444' : '#10b981', color: '#fff', fontSize: 10, fontWeight: 800 }}
+                    >
+                      {type.toUpperCase()}
+                    </span>
+                  </div>
+
+                  <div
+                    className="rounded-3 overflow-hidden mb-2.5 d-flex align-items-center justify-content-center"
+                    style={{
+                      height: 135,
+                      background: imagePreview ? '#0f172a' : 'linear-gradient(135deg, #f1f5f9, #e2e8f0)',
+                      border: '1px solid #e2e8f0',
+                    }}
+                  >
+                    {imagePreview ? (
+                      <img src={imagePreview} alt="Live preview" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                    ) : (
+                      <div className="text-center text-muted">
+                        <i className="bi bi-image fs-3 d-block opacity-50"></i>
+                        <span style={{ fontSize: 11 }}>Photo preview appears here</span>
+                      </div>
+                    )}
+                  </div>
+
+                  <h6 className="fw-bold text-dark mb-1" style={{ fontFamily: "'Sora',sans-serif" }}>
+                    {itemName.trim() || 'Your Item Name'}
+                  </h6>
+                  <div className="d-flex flex-wrap gap-1 mb-2">
+                    <span className="badge bg-light text-dark border" style={{ fontSize: 11 }}>{category || 'Category'}</span>
+                    {color && (
+                      <span className="badge bg-light text-dark border d-inline-flex align-items-center gap-1" style={{ fontSize: 11 }}>
+                        <span
+                          style={{
+                            width: 8,
+                            height: 8,
+                            borderRadius: '50%',
+                            background: activeColorObj?.hex || '#64748b',
+                            border: activeColorObj?.border ? `1px solid ${activeColorObj.border}` : undefined,
+                          }}
+                        />
+                        {color}
+                      </span>
+                    )}
+                    <span className="badge bg-light text-dark border" style={{ fontSize: 11 }}>
+                      <i className="bi bi-geo-alt me-1 text-success"></i>{zone || 'Zone'}
+                    </span>
+                    <span className="badge bg-light text-dark border" style={{ fontSize: 11 }}>{date}</span>
+                  </div>
+                  <p className="small text-muted mb-0" style={{ fontSize: 12, lineHeight: 1.45 }}>
+                    {description.trim() || 'Distinguishing traits & description will appear here.'}
+                  </p>
+                </div>
+
+                {/* Reporter Footer */}
+                <div className="d-flex align-items-center gap-2 pt-3 mt-3 border-top">
+                  <div
+                    className="rounded-circle d-flex align-items-center justify-content-center fw-bold text-white flex-shrink-0"
+                    style={{ width: 30, height: 30, background: themeAccent, fontSize: 12 }}
+                  >
+                    {user?.username ? user.username[0].toUpperCase() : 'S'}
+                  </div>
+                  <div style={{ minWidth: 0 }}>
+                    <div className="small fw-bold text-dark text-truncate">{user?.username || 'Campus Student'}</div>
+                    <div className="text-muted text-truncate" style={{ fontSize: 11 }}>{user?.useremail || 'Not signed in'}</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </form>
+      </main>
+
+      {/* Celebratory Success Overlay */}
+      {publishedReportId !== null && (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(4,21,18,0.78)',
+            backdropFilter: 'blur(6px)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 1060,
+            padding: 20,
+          }}
+        >
+          <div
+            className="bg-white rounded-4 p-4 p-md-5 text-center shadow-lg"
+            style={{ maxWidth: 420, width: '100%', animation: 'rPop 0.35s ease both' }}
+          >
+            <div
+              className="mx-auto mb-3 d-flex align-items-center justify-content-center rounded-circle"
+              style={{ width: 68, height: 68, background: '#d1fae5', color: '#059669', fontSize: 32 }}
+            >
+              <i className="bi bi-check-lg" />
+            </div>
+            <h4 className="fw-bold text-dark mb-1" style={{ fontFamily: "'Sora',sans-serif" }}>
+              Report Published!
+            </h4>
+            <p className="small text-muted mb-3">
+              Indexing your item and launching the AI Match Engine…
+            </p>
+            <div className="spinner-border spinner-border-sm text-success" role="status" />
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
