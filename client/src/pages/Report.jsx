@@ -285,3 +285,291 @@ export default function Report() {
                   fontSize: 12,
                   background: !isLost ? '#10b981' : 'transparent',
                   color: !isLost ? '#fff' : 'rgba(255,255,255,0.7)',
+                  transition: 'all 0.2s',
+                }}
+              >
+                I Found
+              </button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main className="container mt-3">
+        {feedback && (
+          <div className={`alert alert-${feedback.type} rounded-3 py-2 px-3 mb-3 small shadow-sm`}>
+            <i className={`bi ${feedback.type === 'success' ? 'bi-check-circle-fill' : 'bi-exclamation-triangle-fill'} me-2`}></i>
+            {feedback.message}
+          </div>
+        )}
+
+        <form onSubmit={(e) => e.preventDefault()} noValidate>
+          <div className="row g-3 align-items-stretch">
+            {/* LEFT COLUMN: Compact Animated Stepper Card */}
+            <div className="col-lg-7">
+              <div className="rounded-4 p-3 p-md-4 shadow-sm h-100 d-flex flex-column r-box-hover">
+                {/* Stepper Pills */}
+                <div className="d-flex gap-2 mb-3 pb-3 border-bottom">
+                  {STEPS.map((s) => {
+                    const active = step === s.id;
+                    const completed =
+                      (s.id === 1 && step1Complete && step > 1) ||
+                      (s.id === 2 && step2Complete && step > 2);
+                    return (
+                      <button
+                        key={s.id}
+                        type="button"
+                        onClick={() => setStep(s.id)}
+                        className="btn btn-sm flex-fill rounded-3 py-2 px-2 d-flex align-items-center justify-content-center gap-1.5 fw-semibold r-chip"
+                        style={{
+                          fontSize: 12,
+                          background: active ? '#0f172a' : completed ? '#ecfdf5' : '#f8fafc',
+                          color: active ? '#fff' : completed ? '#059669' : '#64748b',
+                          border: active ? '1px solid #0f172a' : completed ? '1px solid #a7f3d0' : '1px solid #e2e8f0',
+                        }}
+                      >
+                        <i className={`bi ${completed ? 'bi-check-circle-fill' : s.icon}`}></i>
+                        <span>{s.id}. {s.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* STEP 1: Item & Color */}
+                {step === 1 && (
+                  <div key="step1" className="r-step-pane flex-grow-1">
+                    {/* Quick Templates */}
+                    <div className="d-flex align-items-center flex-wrap gap-1.5 mb-3">
+                      <span className="text-muted fw-bold" style={{ fontSize: 11 }}>
+                        <i className="bi bi-lightning-charge-fill text-warning me-1"></i>Quick Fill:
+                      </span>
+                      {QUICK_TEMPLATES.map((tpl) => (
+                        <button
+                          key={tpl.label}
+                          type="button"
+                          onClick={() => applyTemplate(tpl)}
+                          className="btn btn-sm rounded-pill px-2.5 py-0.5 r-chip"
+                          style={{ fontSize: 11, background: '#f8fafc', color: '#334155', border: '1px solid #e2e8f0' }}
+                        >
+                          <i className={`bi ${tpl.icon} text-success me-1`}></i>{tpl.label}
+                        </button>
+                      ))}
+                    </div>
+
+                    {/* Item Name */}
+                    <div className="mb-3">
+                      <label className="form-label small fw-bold text-dark mb-1">
+                        Item Name, Brand &amp; Model <span className="text-danger">*</span>
+                      </label>
+                      <input
+                        type="text"
+                        className="form-control bg-light py-2 fw-medium"
+                        placeholder="e.g. Green Leather Wallet, Apple AirPods Pro"
+                        value={itemName}
+                        onChange={(e) => setItemName(e.target.value)}
+                        required
+                      />
+                    </div>
+
+                    {/* Category */}
+                    <div className="mb-3">
+                      <label className="form-label small fw-bold text-dark mb-1.5">
+                        Category <span className="text-danger">*</span>
+                      </label>
+                      <div className="d-flex flex-wrap gap-1.5">
+                        {CATEGORIES.map((cat) => {
+                          const active = category === cat.name;
+                          return (
+                            <button
+                              key={cat.name}
+                              type="button"
+                              onClick={() => setCategory(cat.name)}
+                              className="btn btn-sm rounded-3 px-2.5 py-1.5 d-inline-flex align-items-center gap-1 fw-semibold r-chip"
+                              style={{
+                                fontSize: 12,
+                                background: active ? '#059669' : '#f8fafc',
+                                color: active ? '#fff' : '#334155',
+                                border: active ? '1px solid #059669' : '1px solid #e2e8f0',
+                              }}
+                            >
+                              <i className={`bi ${cat.icon}`}></i>
+                              <span>{cat.name}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      {category === 'Electronics' && (
+                        <div className="mt-2 p-2.5 rounded-3" style={{ background: '#f0fdf4', border: '1px solid #bbf7d0' }}>
+                          <div className="d-flex flex-wrap gap-1">
+                            {ELECTRONIC_DEVICES.map((dev) => {
+                              const active = electronicType === dev;
+                              return (
+                                <button
+                                  key={dev}
+                                  type="button"
+                                  onClick={() => setElectronicType(dev)}
+                                  className="btn btn-sm rounded-pill px-2 py-0.5 fw-medium r-chip"
+                                  style={{
+                                    fontSize: 11,
+                                    background: active ? '#059669' : '#fff',
+                                    color: active ? '#fff' : '#334155',
+                                    border: '1px solid #d1fae5',
+                                  }}
+                                >
+                                  {dev}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Color */}
+                    <div>
+                      <label className="form-label small fw-bold text-dark mb-1.5 d-flex justify-content-between">
+                        <span>Primary Color <span className="text-danger">*</span></span>
+                        {color && <span className="text-success">{color}</span>}
+                      </label>
+                      <div className="d-flex flex-wrap gap-2 align-items-center">
+                        {COLORS.map((c) => {
+                          const active = color === c.name;
+                          return (
+                            <button
+                              key={c.name}
+                              type="button"
+                              title={c.name}
+                              onClick={() => setColor(c.name)}
+                              className="r-swatch border-0 p-0"
+                              style={{
+                                background: c.hex,
+                                border: c.border ? `1px solid ${c.border}` : undefined,
+                                boxShadow: active ? '0 0 0 2px #fff, 0 0 0 4px #059669' : '0 2px 5px rgba(0,0,0,0.12)',
+                                color: c.name === 'White' || c.name === 'Yellow' ? '#0f172a' : '#fff',
+                              }}
+                            >
+                              {active && <i className="bi bi-check-lg fw-bold" style={{ fontSize: 13 }} />}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* STEP 2: Where & When */}
+                {step === 2 && (
+                  <div key="step2" className="r-step-pane flex-grow-1">
+                    <div className="mb-3">
+                      <label className="form-label small fw-bold text-dark mb-2">
+                        Campus Zone <span className="text-danger">*</span>
+                      </label>
+                      <div className="row g-2">
+                        {ZONES.map((z) => {
+                          const active = zone === z.name;
+                          return (
+                            <div key={z.name} className="col-6 col-sm-4">
+                              <button
+                                type="button"
+                                onClick={() => setZone(z.name)}
+                                className="btn btn-sm w-100 rounded-3 py-2 px-2.5 fw-medium r-chip d-flex align-items-center gap-2 text-start"
+                                style={{
+                                  fontSize: 12,
+                                  background: active ? '#0f172a' : '#f8fafc',
+                                  color: active ? '#fff' : '#334155',
+                                  border: active ? '1px solid #0f172a' : '1px solid #e2e8f0',
+                                }}
+                              >
+                                <i className={`bi ${z.icon} ${active ? 'text-success' : 'text-muted'}`}></i>
+                                <span className="text-truncate">{z.name}</span>
+                              </button>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    <div>
+                      <div className="d-flex justify-content-between align-items-center mb-1.5">
+                        <label className="form-label small fw-bold text-dark mb-0">
+                          Date <span className="text-danger">*</span>
+                        </label>
+                        <div className="d-flex gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => setDate(todayStr)}
+                            className={`btn btn-sm rounded-pill px-2.5 py-0.5 ${date === todayStr ? 'btn-success' : 'btn-outline-secondary'}`}
+                            style={{ fontSize: 11 }}
+                          >
+                            Today
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setDate(yesterdayStr)}
+                            className={`btn btn-sm rounded-pill px-2.5 py-0.5 ${date === yesterdayStr ? 'btn-success' : 'btn-outline-secondary'}`}
+                            style={{ fontSize: 11 }}
+                          >
+                            Yesterday
+                          </button>
+                        </div>
+                      </div>
+                      <input
+                        type="date"
+                        className="form-control bg-light py-2"
+                        value={date}
+                        onChange={(e) => setDate(e.target.value)}
+                        required
+                      />
+                    </div>
+                  </div>
+                )}
+
+                {/* STEP 3: Photo & Details */}
+                {step === 3 && (
+                  <div key="step3" className="r-step-pane flex-grow-1">
+                    <div className="mb-3">
+                      <label className="form-label small fw-bold text-dark mb-1.5">
+                        Item Photo <span className="text-muted fw-normal">(Optional)</span>
+                      </label>
+                      <div
+                        onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
+                        onDragLeave={() => setDragOver(false)}
+                        onDrop={handleDrop}
+                        onClick={() => document.getElementById('report-item-file').click()}
+                        style={{
+                          border: `2px dashed ${dragOver ? '#059669' : '#cbd5e1'}`,
+                          background: dragOver ? '#ecfdf5' : '#f8fafc',
+                          borderRadius: 14,
+                          padding: imagePreview ? '10px 14px' : '18px 16px',
+                          textAlign: 'center',
+                          cursor: 'pointer',
+                          transition: 'all 0.2s ease',
+                        }}
+                      >
+                        <input
+                          type="file"
+                          id="report-item-file"
+                          accept="image/*"
+                          className="d-none"
+                          onChange={handleImageChange}
+                        />
+                        {!imagePreview ? (
+                          <div className="d-flex align-items-center justify-content-center gap-3">
+                            <div
+                              className="d-flex align-items-center justify-content-center rounded-circle"
+                              style={{ width: 40, height: 40, background: '#d1fae5', color: '#059669', fontSize: 18 }}
+                            >
+                              <i className="bi bi-cloud-arrow-up-fill" />
+                            </div>
+                            <div className="text-start">
+                              <div className="fw-bold text-dark small">Drop photo here or click to browse</div>
+                              <div className="text-muted" style={{ fontSize: 11 }}>JPG, PNG, WEBP</div>
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="d-flex align-items-center justify-content-between gap-2 text-start">
+                            <div className="d-flex align-items-center gap-2.5">
+                              <img
+                                src={imagePreview}
+                                alt="Uploaded preview"
