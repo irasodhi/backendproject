@@ -71,7 +71,7 @@ router.post('/login', async (req, res) => {
     if (!user) {
       return res.status(401).json({
         success: false,
-        message: 'No account found with this email.',
+        message: 'No account found with this email. Please create an account first.',
       });
     }
 
@@ -143,6 +143,41 @@ router.get('/users', async (req, res) => {
   }
 });
 
+// ─── POST /api/auth/users ───────────────────────────────────────────
+// @desc  Admin: create a new user or admin account
+// @access Private (admin)
+router.post('/users', protect, async (req, res) => {
+  try {
+    if (req.user.role !== 'admin') {
+      return res.status(403).json({ success: false, message: 'Not authorised. Admin only.' });
+    }
+    const { username, useremail, userpassword, contactPhone, role } = req.body;
+    if (!username || !useremail || !userpassword) {
+      return res.status(400).json({ success: false, message: 'Name, email, and password are required.' });
+    }
+    if (userpassword.length < 6) {
+      return res.status(400).json({ success: false, message: 'Password must be at least 6 characters.' });
+    }
+    const cleanEmail = useremail.toLowerCase().trim();
+    const existing = await User.findOne({ useremail: cleanEmail });
+    if (existing) {
+      return res.status(409).json({ success: false, message: 'An account with this email already exists.' });
+    }
+    const userRole = ['admin', 'user'].includes(role) ? role : 'user';
+    const user = await User.create({
+      username: username.trim(),
+      useremail: cleanEmail,
+      userpassword,
+      contactPhone: contactPhone || '',
+      role: userRole,
+    });
+    res.status(201).json({ success: true, message: 'Account created successfully.', user: user.toSafeJSON() });
+  } catch (err) {
+    console.error('[ADMIN CREATE USER ERROR]', err.message);
+    res.status(500).json({ success: false, message: 'Server error creating account.' });
+  }
+});
+
 // ─── PUT /api/auth/users/:id/role ─────────────────────────────────
 // @desc  Admin: change a user's role
 // @access Public (caller must be admin — validated client-side)
@@ -164,5 +199,9 @@ router.put('/users/:id/role', async (req, res) => {
     res.status(500).json({ success: false, message: 'Server error.' });
   }
 });
+
+// ─── DELETE /api/auth/users/:id ────────────────────────────────────
+// @desc  Admin: delete a user account
+// @access Private (admin)
 
 module.exports = router;
