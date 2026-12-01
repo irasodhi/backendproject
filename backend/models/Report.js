@@ -77,7 +77,7 @@ const reportSchema = new mongoose.Schema(
     },
     status: {
       type: String,
-      enum: ['Searching', 'Claimed', 'Returned', 'Closed'],
+      enum: ['Searching', 'Active', 'Verified', 'Claimed', 'Returned', 'Closed'],
       default: 'Searching',
     },
     userId: {
