@@ -361,3 +361,365 @@ export default function Dashboard() {
             <div style={{ height: 140, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#94a3b8' }}>
               <div style={{ textAlign: 'center' }}>
                 <i className="bi bi-bar-chart" style={{ fontSize: 36, opacity: 0.2, display: 'block', marginBottom: 6 }} />
+                <span style={{ fontSize: 13 }}>No claims yet — data will appear here</span>
+              </div>
+            </div>
+          )}
+
+          {/* Legend chips */}
+          {claimBarData.length > 0 && (
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
+              {claimBarData.map((d, i) => (
+                <span key={i} style={{
+                  display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 11, color: '#475569',
+                  padding: '3px 10px', borderRadius: 6, background: '#f8fafc', border: '1px solid #f1f5f9',
+                  animation: `popIn .3s ease ${.5 + i * .06}s both`,
+                }}>
+                  <span style={{ width: 8, height: 8, borderRadius: 3, background: d.color, flexShrink: 0 }} />
+                  {d.fullName}: <strong>{d.value}</strong>
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* ─── Tab Bar ─────────────────────────────────────────────── */}
+        <nav style={{
+          display: 'flex', gap: 4, padding: 4, borderRadius: 14,
+          background: '#f1f5f9', border: '1px solid #e2e8f0', overflowX: 'auto', marginBottom: 16,
+          animation: 'fadeUp .5s ease .4s both',
+        }}>
+          {tabs.map(t => {
+            const active = activeTab === t.id;
+            return (
+              <button key={t.id} onClick={() => setActiveTab(t.id)}
+                className={active ? '' : 'dash-tab'}
+                style={{
+                  display: 'inline-flex', alignItems: 'center', gap: 7, padding: '10px 16px',
+                  borderRadius: 10, border: 'none', cursor: 'pointer', fontSize: 13, fontWeight: 600,
+                  fontFamily: "'Sora',sans-serif", whiteSpace: 'nowrap', transition: 'all .2s',
+                  background: active ? '#fff' : 'transparent',
+                  color: active ? '#0f172a' : '#64748b',
+                  boxShadow: active ? '0 1px 4px rgba(0,0,0,0.08)' : 'none',
+                }}>
+                <i className={`bi ${t.icon}`} style={{ color: active ? t.color : '#94a3b8', fontSize: 15 }} />
+                <span>{t.label}</span>
+                <span style={{
+                  display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+                  minWidth: 20, height: 20, borderRadius: 6, fontSize: 11, fontWeight: 700, padding: '0 6px',
+                  background: active ? t.color : '#e2e8f0', color: active ? '#fff' : '#64748b',
+                  transition: 'all .2s',
+                }}>{t.badge}</span>
+              </button>
+            );
+          })}
+        </nav>
+
+        {/* ═══════ TAB PANELS ═══════════════════════════════════════ */}
+        <div style={{
+          background: '#fff', borderRadius: 18, padding: '24px 28px',
+          border: '1px solid #e2e8f0', boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
+          animation: 'scaleIn .3s ease both',
+        }}>
+
+          {/* ─── Alerts ────────────────────────────────────────────── */}
+          {activeTab === 'alerts' && (<>
+            <SectionHead icon="bi-bell-fill" color="#f59e0b" title="Found Item Alerts" sub="Notifications about items matching your lost reports" />
+            {alerts.length === 0 ? <Empty icon="bi-bell-slash" text="No alerts yet — matches will appear here" /> : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                {alerts.map((al, i) => (
+                  <div key={al._id || i} className="dash-hover" style={{
+                    display: 'flex', alignItems: 'center', gap: 12, padding: '14px 18px',
+                    borderRadius: 12, background: '#fafafa', border: '1px solid #f1f5f9',
+                    transition: 'all .2s', animation: `slideR .4s ease ${i * .05}s both`,
+                    cursor: 'default',
+                  }}>
+                    <div style={{ width: 36, height: 36, borderRadius: 10, background: '#fef3c7', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                      <i className="bi bi-bell-fill" style={{ color: '#f59e0b', fontSize: 15 }} />
+                    </div>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <span style={{ padding: '2px 8px', borderRadius: 5, background: '#fef3c7', color: '#92400e', fontSize: 10, fontWeight: 700, marginRight: 8 }}>{al.type || 'Alert'}</span>
+                      <span style={{ fontSize: 13, color: '#334155', fontWeight: 500 }}>{al.message || al.text}</span>
+                    </div>
+                    <Link to="/matches" className="dash-btn" style={{
+                      padding: '7px 14px', borderRadius: 8, background: '#059669', color: '#fff',
+                      fontSize: 12, fontWeight: 600, textDecoration: 'none', whiteSpace: 'nowrap',
+                      transition: 'all .15s', flexShrink: 0,
+                    }}>
+                      View Matches →
+                    </Link>
+                  </div>
+                ))}
+              </div>
+            )}
+          </>)}
+
+          {/* ─── Claims Received ───────────────────────────────────── */}
+          {activeTab === 'received' && (<>
+            <SectionHead icon="bi-inbox-fill" color="#22c55e" title="Claims Received" sub="Review proof, approve or reject, and schedule handovers" />
+            {receivedClaims.length === 0 ? <Empty icon="bi-inbox" text="No claim requests received yet" /> : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+                {receivedClaims.map((claim, ci) => {
+                  const st = claim.status || 'Pending Founder Approval';
+                  const closed = st === 'Rejected' || st === 'Returned';
+                  return (
+                    <div key={claim.claimId || claim._id} className="dash-hover" style={{
+                      padding: 20, borderRadius: 14, border: '1px solid #e2e8f0', background: '#fafafa',
+                      transition: 'all .2s', animation: `fadeUp .4s ease ${ci * .06}s both`,
+                    }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 12, gap: 10, flexWrap: 'wrap' }}>
+                        <div>
+                          <h3 style={{ margin: 0, fontWeight: 700, color: '#0f172a', fontSize: 16 }}>{claim.itemName || claim.itemTitle || 'Item Claim'}</h3>
+                          <p style={{ margin: '3px 0 0', fontSize: 12, color: '#64748b' }}>
+                            <i className="bi bi-person-fill" style={{ marginRight: 4 }} />{claim.claimantName} · <span style={{ opacity: .7 }}>{claim.claimantEmail}</span>
+                          </p>
+                        </div>
+                        <span style={statusChip(st)}>{st}</span>
+                      </div>
+
+                      <div style={{ padding: '12px 16px', borderRadius: 10, background: '#fff', border: '1px solid #e2e8f0', marginBottom: 10 }}>
+                        <span style={{ display: 'block', fontSize: 10, fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '.06em', marginBottom: 4 }}>Submitted Proof</span>
+                        <p style={{ margin: 0, fontSize: 13, color: '#334155', lineHeight: 1.5, whiteSpace: 'pre-line' }}>{claim.proofDetails}</p>
+                      </div>
+
+                      {claim.founderFeedback && <InfoBox bg="#fffbeb" bd="#fde68a" icon="bi-chat-left-quote-fill" iconColor="#d97706"><strong style={{ color: '#92400e' }}>Your Detail Request:</strong> <span style={{ color: '#78350f' }}>{claim.founderFeedback}</span></InfoBox>}
+                      {claim.meetingDetails?.location && <InfoBox bg="#f0fdf4" bd="#bbf7d0" icon="bi-geo-alt-fill" iconColor="#16a34a"><strong style={{ color: '#166534' }}>Meeting:</strong> <span style={{ color: '#14532d' }}>{claim.meetingDetails.location} · {claim.meetingDetails.time}</span></InfoBox>}
+                      {claim.rejectionReason && <InfoBox bg="#fef2f2" bd="#fecaca" icon="bi-x-octagon-fill" iconColor="#dc2626"><strong style={{ color: '#991b1b' }}>Rejection:</strong> <span style={{ color: '#7f1d1d' }}>{claim.rejectionReason}</span></InfoBox>}
+
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 14 }}>
+                        {!closed && (<>
+                          <Btn bg="#059669" color="#fff" onClick={() => openFinderAction('approve', claim)}><i className="bi bi-check-circle me-1" />Approve & Meet</Btn>
+                          <Btn bg="#fff" color="#3b82f6" border="#bfdbfe" onClick={() => openFinderAction('moreinfo', claim)}><i className="bi bi-question-circle me-1" />More Details</Btn>
+                          <Btn bg="#fff" color="#dc2626" border="#fecaca" onClick={() => openFinderAction('reject', claim)}><i className="bi bi-x-circle me-1" />Reject</Btn>
+                        </>)}
+                        {(st.includes('Approved') || st.includes('Confirmed')) && (
+                          <Btn bg="#0f172a" color="#fff" onClick={() => handleMarkClaimReturned(claim)}><i className="bi bi-box-arrow-in-down-left me-1" />Mark Returned</Btn>
+                        )}
+                        <Btn bg="#fff" color="#475569" border="#e2e8f0" onClick={() => setChatClaim(claim)}><i className="bi bi-chat-dots me-1" />Chat</Btn>
+                        <Btn bg="#059669" color="#fff" onClick={() => setScanClaim(claim)}><i className="bi bi-qr-code-scan me-1" />QR Scan</Btn>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </>)}
+
+          {/* ─── My Claims ─────────────────────────────────────────── */}
+          {activeTab === 'myclaims' && (<>
+            <SectionHead icon="bi-send-check-fill" color="#3b82f6" title="My Submitted Claims" sub="Track the status of ownership proofs you submitted" />
+            {sentClaims.length === 0 ? <Empty icon="bi-send-x" text="No claims submitted yet — head to Match Engine" /> : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+                {sentClaims.map((claim, ci) => {
+                  const st = claim.status || 'Submitted';
+                  return (
+                    <div key={claim.id || claim._id} className="dash-hover" style={{
+                      padding: 20, borderRadius: 14, border: '1px solid #e2e8f0', background: '#fafafa',
+                      transition: 'all .2s', animation: `fadeUp .4s ease ${ci * .06}s both`,
+                    }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 12, gap: 10, flexWrap: 'wrap' }}>
+                        <div>
+                          <h3 style={{ margin: 0, fontWeight: 700, color: '#0f172a', fontSize: 16 }}>{claim.itemName || claim.itemTitle || 'Item Claim'}</h3>
+                          {claim.verificationPin && <p style={{ margin: '3px 0 0', fontSize: 12, color: '#94a3b8' }}>PIN: <strong style={{ color: '#475569' }}>{claim.verificationPin}</strong></p>}
+                        </div>
+                        <span style={statusChip(st)}>{st.toUpperCase()}</span>
+                      </div>
+
+                      <div style={{ padding: '12px 16px', borderRadius: 10, background: '#fff', border: '1px solid #e2e8f0', marginBottom: 10 }}>
+                        <span style={{ display: 'block', fontSize: 10, fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '.06em', marginBottom: 4 }}>My Proof</span>
+                        <p style={{ margin: 0, fontSize: 13, color: '#334155', lineHeight: 1.5, whiteSpace: 'pre-line' }}>{claim.proofDetails}</p>
+                      </div>
+
+                      {claim.meetingDetails?.location && (
+                        <InfoBox bg="#f0fdf4" bd="#bbf7d0" icon="bi-geo-alt-fill" iconColor="#16a34a">
+                          <strong style={{ color: '#166534' }}>Meeting:</strong> <span style={{ color: '#14532d' }}>{claim.meetingDetails.location} · {claim.meetingDetails.time}</span>
+                          {claim.meetingDetails.note && <div style={{ marginTop: 4, fontSize: 11, color: '#166534', opacity: .8 }}>{claim.meetingDetails.note}</div>}
+                        </InfoBox>
+                      )}
+
+                      {st === 'MoreInfoRequested' && (
+                        <div style={{ padding: 14, borderRadius: 10, background: '#fffbeb', border: '1px solid #fde68a', marginBottom: 10 }}>
+                          <div style={{ fontSize: 12, color: '#92400e', marginBottom: 10 }}>
+                            <strong>Finder requested more details:</strong> {claim.founderFeedback}
+                          </div>
+                          <div style={{ display: 'flex', gap: 8 }}>
+                            <input type="text" placeholder="Enter additional proof…"
+                              value={extraProofs[claim.claimId] || ''}
+                              onChange={e => setExtraProofs(p => ({ ...p, [claim.claimId]: e.target.value }))}
+                              style={{ flex: 1, padding: '8px 12px', borderRadius: 8, border: '1px solid #fde68a', fontSize: 13, outline: 'none', transition: 'border .15s' }} />
+                            <Btn bg="#d97706" color="#fff" onClick={() => handleSubmitExtraProof(claim)}>Send</Btn>
+                          </div>
+                        </div>
+                      )}
+
+                      {st === 'Rejected' && claim.rejectionReason && (
+                        <InfoBox bg="#fef2f2" bd="#fecaca" icon="bi-x-octagon-fill" iconColor="#dc2626">
+                          <strong style={{ color: '#991b1b' }}>Rejection:</strong> <span style={{ color: '#7f1d1d' }}>{claim.rejectionReason}</span>
+                        </InfoBox>
+                      )}
+
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 14 }}>
+                        {st === 'Approved' && <Btn bg="#059669" color="#fff" onClick={() => handleConfirmMeeting(claim)}><i className="bi bi-check2-all me-1" />Confirm Meeting</Btn>}
+                        <Btn bg="#fff" color="#475569" border="#e2e8f0" onClick={() => setChatClaim(claim)}><i className="bi bi-chat-dots me-1" />Chat</Btn>
+                        <Btn bg="#059669" color="#fff" onClick={() => setQrClaim(claim)}>QR Pass <i className="bi bi-qr-code ms-1" /></Btn>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </>)}
+
+          {/* ─── My Reports ────────────────────────────────────────── */}
+          {activeTab === 'reports' && (<>
+            <SectionHead icon="bi-file-earmark-text-fill" color="#8b5cf6" title="My Reports"
+              sub="Items you have reported lost or found on campus"
+              right={<Link to="/report" className="dash-btn" style={{ padding: '7px 16px', borderRadius: 10, background: '#059669', color: '#fff', fontSize: 13, fontWeight: 600, textDecoration: 'none', transition: 'all .15s' }}>+ New Report</Link>} />
+            {myReports.length === 0 ? <Empty icon="bi-journal-plus" text="No reports posted yet" /> : (
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: 14 }}>
+                {myReports.map((report, ri) => (
+                  <div key={report.id || report._id} className="dash-hover" style={{
+                    padding: 18, borderRadius: 14, border: '1px solid #e2e8f0', background: '#fafafa',
+                    display: 'flex', flexDirection: 'column', transition: 'all .2s',
+                    animation: `fadeUp .4s ease ${ri * .05}s both`,
+                  }}>
+                    <div style={{ display: 'flex', gap: 6, marginBottom: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+                      <span style={{
+                        padding: '2px 8px', borderRadius: 5, fontSize: 10, fontWeight: 800, letterSpacing: '.04em',
+                        color: '#fff', background: report.type === 'lost' ? '#ef4444' : '#22c55e',
+                      }}>{(report.type || '').toUpperCase()}</span>
+                      <span style={{ padding: '2px 8px', borderRadius: 5, fontSize: 10, fontWeight: 600, background: '#f1f5f9', color: '#475569' }}>{report.status || 'Searching'}</span>
+                      <span style={{ marginLeft: 'auto', fontSize: 11, color: '#94a3b8' }}>{report.zone}</span>
+                    </div>
+                    <h4 style={{ margin: '0 0 4px', fontWeight: 700, color: '#0f172a', fontSize: 15 }}>{report.itemName}</h4>
+                    <p style={{ margin: '0 0 12px', fontSize: 13, color: '#64748b', lineHeight: 1.5, flex: 1 }}>{report.description}</p>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: 10, borderTop: '1px solid #f1f5f9' }}>
+                      <Link to={`/matches?id=${report.id || report._id}`} className="dash-btn" style={{ padding: '6px 14px', borderRadius: 8, background: '#f8fafc', color: '#475569', fontSize: 12, fontWeight: 600, textDecoration: 'none', border: '1px solid #e2e8f0', transition: 'all .15s' }}>Check Matches</Link>
+                      <button onClick={() => handleDeleteReport(report.id || report._id)} className="dash-btn"
+                        style={{ width: 30, height: 30, borderRadius: 8, border: 'none', background: '#fef2f2', color: '#ef4444', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 13, transition: 'all .15s' }}>
+                        <i className="bi bi-trash3" />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </>)}
+        </div>
+      </div>
+
+      {/* ═══════ MODALS ════════════════════════════════════════════ */}
+      {chatClaim && <ChatModal claim={chatClaim} onClose={() => setChatClaim(null)} onRefresh={loadAllData} />}
+      {qrClaim && <QRPassModal claim={qrClaim} onClose={() => setQrClaim(null)} />}
+      {scanClaim && <QRScanModal claim={scanClaim} onClose={() => setScanClaim(null)} onVerifySuccess={handleMarkClaimReturned} />}
+
+      {actionModal && (
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.55)', backdropFilter: 'blur(3px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1050, padding: 20 }}>
+          <div style={{ background: '#fff', borderRadius: 20, width: '100%', maxWidth: 500, overflow: 'hidden', boxShadow: '0 20px 60px rgba(0,0,0,.2)', animation: 'scaleIn .25s ease' }}>
+            <div style={{ background: 'linear-gradient(135deg,#041512,#064e3b)', padding: '18px 24px', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+              <div>
+                <h2 style={{ margin: 0, fontSize: 17, fontWeight: 700, color: '#fff' }}>
+                  {actionModal.type === 'approve' ? 'Approve & Set Meeting Spot' : actionModal.type === 'moreinfo' ? 'Request More Details' : 'Reject Claim'}
+                </h2>
+                <p style={{ margin: '4px 0 0', fontSize: 12, color: 'rgba(255,255,255,.5)' }}>
+                  {actionModal.claim.itemName || actionModal.claim.itemTitle} · {actionModal.claim.claimantName}
+                </p>
+              </div>
+              <button onClick={() => setActionModal(null)} style={{ background: 'rgba(255,255,255,.1)', border: 'none', color: '#fff', width: 30, height: 30, borderRadius: 8, cursor: 'pointer', fontSize: 16, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>✕</button>
+            </div>
+            <form onSubmit={handleFinderActionSubmit}>
+              <div style={{ padding: 24 }}>
+                {actionModal.type === 'approve' ? (<>
+                  <label style={S.formLabel}>Campus Meeting Spot *</label>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 10 }}>
+                    {['Central Library Help Desk','Main Security Gate 1','Cafeteria Entrance','Student Activity Center','Admin Block Reception'].map(s => (
+                      <button key={s} type="button" onClick={() => setMeetingSpot(s)} className="dash-btn"
+                        style={{ padding: '6px 12px', borderRadius: 8, fontSize: 12, fontWeight: 600, cursor: 'pointer', transition: 'all .15s',
+                          border: meetingSpot === s ? '2px solid #059669' : '1px solid #e2e8f0',
+                          background: meetingSpot === s ? '#ecfdf5' : '#fff', color: meetingSpot === s ? '#065f46' : '#64748b' }}>
+                        {s}
+                      </button>
+                    ))}
+                  </div>
+                  <input type="text" value={meetingSpot} onChange={e => setMeetingSpot(e.target.value)} placeholder="Or custom spot…" style={S.formInput} required />
+                  <label style={S.formLabel}>Time *</label>
+                  <input type="text" value={meetingTime} onChange={e => setMeetingTime(e.target.value)} placeholder="e.g. Today at 4:30 PM" style={S.formInput} required />
+                  <label style={S.formLabel}>Instructions</label>
+                  <input type="text" value={meetingNote} onChange={e => setMeetingNote(e.target.value)} placeholder="e.g. Bring student ID" style={S.formInput} />
+                </>) : actionModal.type === 'moreinfo' ? (<>
+                  <label style={S.formLabel}>What extra detail should the claimant provide? *</label>
+                  <textarea rows={3} value={feedbackText} onChange={e => setFeedbackText(e.target.value)} placeholder="e.g. Describe what's inside the pocket…" style={{ ...S.formInput, resize: 'vertical' }} required />
+                </>) : (<>
+                  <label style={S.formLabel}>Rejection Reason</label>
+                  <textarea rows={3} value={feedbackText} onChange={e => setFeedbackText(e.target.value)} placeholder="e.g. Proof doesn't match…" style={{ ...S.formInput, resize: 'vertical' }} />
+                </>)}
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, padding: '0 24px 24px' }}>
+                <Btn bg="#f1f5f9" color="#64748b" onClick={() => setActionModal(null)} type="button">Cancel</Btn>
+                <button type="submit" disabled={actionSubmitting} className="dash-btn" style={{
+                  padding: '9px 20px', borderRadius: 8, border: 'none', fontSize: 13, fontWeight: 700, cursor: 'pointer', color: '#fff',
+                  opacity: actionSubmitting ? .6 : 1, transition: 'all .15s',
+                  background: actionModal.type === 'reject' ? '#dc2626' : actionModal.type === 'moreinfo' ? '#3b82f6' : '#059669',
+                }}>
+                  {actionSubmitting ? 'Saving…' : actionModal.type === 'approve' ? 'Approve & Send' : actionModal.type === 'moreinfo' ? 'Send Request' : 'Confirm Reject'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ═════════════════════════════════════════════════════════════════════
+   Shared tiny components
+   ═════════════════════════════════════════════════════════════════════ */
+function SectionHead({ icon, color, title, sub, right }) {
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 18, paddingBottom: 14, borderBottom: '1px solid #f1f5f9' }}>
+      <div>
+        <h2 style={{ margin: 0, fontSize: 17, fontWeight: 700, color: '#0f172a', fontFamily: "'Sora',sans-serif", display: 'flex', alignItems: 'center', gap: 8 }}>
+          <i className={`bi ${icon}`} style={{ color, fontSize: 18 }} />{title}
+        </h2>
+        <p style={{ margin: '3px 0 0', fontSize: 12, color: '#94a3b8' }}>{sub}</p>
+      </div>
+      {right}
+    </div>
+  );
+}
+
+function Empty({ icon, text }) {
+  return (
+    <div style={{ textAlign: 'center', padding: '56px 20px', color: '#94a3b8', animation: 'fadeIn .5s ease' }}>
+      <i className={`bi ${icon}`} style={{ fontSize: 44, opacity: .2, display: 'block', marginBottom: 10 }} />
+      <p style={{ margin: 0, fontSize: 14, fontWeight: 500 }}>{text}</p>
+    </div>
+  );
+}
+
+function InfoBox({ bg, bd, icon, iconColor, children }) {
+  return (
+    <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8, padding: '10px 14px', borderRadius: 10, background: bg, border: `1px solid ${bd}`, marginBottom: 10, fontSize: 12, lineHeight: 1.5 }}>
+      <i className={`bi ${icon}`} style={{ color: iconColor, marginTop: 1, flexShrink: 0 }} />
+      <div>{children}</div>
+    </div>
+  );
+}
+
+function Btn({ bg, color, border, onClick, type, children }) {
+  return (
+    <button type={type || 'button'} onClick={onClick} className="dash-btn"
+      style={{
+        padding: '8px 14px', borderRadius: 8, fontSize: 12, fontWeight: 600, cursor: 'pointer',
+        display: 'inline-flex', alignItems: 'center', transition: 'all .15s',
+        background: bg, color, border: border ? `1px solid ${border}` : 'none',
+      }}>{children}</button>
+  );
+}
+
+/* ═════════════════════════════════════════════════════════════════════ */
+const S = {
+  formLabel: { display: 'block', fontSize: 13, fontWeight: 700, color: '#0f172a', marginBottom: 6, marginTop: 14 },
+  formInput: { width: '100%', padding: '10px 14px', borderRadius: 10, border: '1px solid #e2e8f0', fontSize: 13, outline: 'none', fontFamily: 'inherit', boxSizing: 'border-box', marginBottom: 4, transition: 'border .15s' },
+};
