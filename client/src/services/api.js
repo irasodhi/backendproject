@@ -126,3 +126,87 @@ export const AuthAPI = {
 
 export const ReportsAPI = {
   async getAll(filters = {}) {
+    const params = new URLSearchParams(filters).toString();
+    return await apiRequest(`/reports${params ? '?' + params : ''}`);
+  },
+
+  async getStats() {
+    return await apiRequest('/reports/stats');
+  },
+
+  async getMine() {
+    return await apiRequest('/reports/my', 'GET', null, true);
+  },
+
+  async getById(id) {
+    return await apiRequest(`/reports/${id}`);
+  },
+
+  async create(reportData) {
+    return await apiRequest('/reports', 'POST', reportData, false);
+  },
+
+  async update(id, updates) {
+    return await apiRequest(`/reports/${id}`, 'PUT', updates, true);
+  },
+
+  async delete(id) {
+    return await apiRequest(`/reports/${id}`, 'DELETE', null, true);
+  },
+};
+
+export const ClaimsAPI = {
+  async getAll() {
+    return await apiRequest('/claims/all', 'GET', null, false);
+  },
+
+  async getMyClaims(email = '') {
+    const q = email ? `?email=${encodeURIComponent(email)}` : '';
+    return await apiRequest(`/claims${q}`, 'GET', null, false);
+  },
+
+  async getById(claimId) {
+    return await apiRequest(`/claims/${claimId}`, 'GET', null, false);
+  },
+
+  async create(claimData) {
+    return await apiRequest('/claims', 'POST', claimData, false);
+  },
+
+  async updateStatus(claimId, updates) {
+    return await apiRequest(`/claims/${claimId}/status`, 'PUT', updates, false);
+  },
+
+  async sendMessage(claimId, text, type = 'text') {
+    return await apiRequest(`/claims/${claimId}/messages`, 'POST', { text, type }, false);
+  },
+
+  async deleteClaim(claimId) {
+    return await apiRequest(`/claims/${claimId}`, 'DELETE', null, true);
+  },
+};
+
+export const NotificationsAPI = {
+  async getAll(email = '') {
+    const q = email ? `?email=${encodeURIComponent(email)}` : '';
+    return await apiRequest(`/notifications${q}`, 'GET', null, false);
+  },
+
+  async create(notifData) {
+    return await apiRequest('/notifications', 'POST', notifData, false);
+  },
+
+  async markAllRead(email = '') {
+    const q = email ? `?email=${encodeURIComponent(email)}` : '';
+    return await apiRequest(`/notifications/read-all${q}`, 'PUT', null, false);
+  },
+
+  async clearAll(email = '') {
+    const q = email ? `?email=${encodeURIComponent(email)}` : '';
+    return await apiRequest(`/notifications/clear${q}`, 'DELETE', null, false);
+  },
+
+  async deleteOne(id) {
+    return await apiRequest(`/notifications/${id}`, 'DELETE', null, false);
+  },
+};
