@@ -2,8 +2,37 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { ReportsAPI, ClaimsAPI, AuthAPI } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import {
-  PieChart, Pie, Cell, Tooltip, Legend, ResponsiveContainer,
+  PieChart, Pie, Cell, Sector, Tooltip, Legend, ResponsiveContainer,
 } from 'recharts';
+
+function renderActivePieSlice(props) {
+  const { cx, cy, innerRadius, outerRadius, startAngle, endAngle, fill } = props;
+  return (
+    <g style={{ cursor: 'pointer' }}>
+      <Sector
+        cx={cx}
+        cy={cy}
+        innerRadius={innerRadius}
+        outerRadius={outerRadius + 10}
+        startAngle={startAngle}
+        endAngle={endAngle}
+        fill={fill}
+        stroke="#ffffff"
+        strokeWidth={2}
+      />
+      <Sector
+        cx={cx}
+        cy={cy}
+        startAngle={startAngle}
+        endAngle={endAngle}
+        innerRadius={outerRadius + 13}
+        outerRadius={outerRadius + 17}
+        fill={fill}
+        opacity={0.45}
+      />
+    </g>
+  );
+}
 
 /* ── Animated count-up hook ───────────────────────────────────────────── */
 function useCountUp(target, dur = 900) {
@@ -70,6 +99,8 @@ export default function Admin() {
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [selectedType, setSelectedType] = useState('All');
   const [selectedRole, setSelectedRole] = useState('All');
+  const [activePieIndex, setActivePieIndex] = useState(0);
+  const [activeCatIndex, setActiveCatIndex] = useState(0);
   const [loading, setLoading] = useState(true);
   const [showAddUser, setShowAddUser] = useState(false);
   const [creatingUser, setCreatingUser] = useState(false);
@@ -354,7 +385,7 @@ export default function Admin() {
       </header>
 
       <main className="container mt-4">
-        {/* Analytics Pie Charts Row */}
+        {/* Analytics Solid Pie Charts Row */}
         <div className="row g-3 mb-4" style={{ animation: 'aFadeUp 0.35s ease both' }}>
           <div className="col-lg-6">
             <div className="rounded-4 p-4 a-card h-100">
@@ -363,30 +394,36 @@ export default function Admin() {
                   <h6 className="fw-bold text-dark mb-0" style={{ fontFamily: "'Sora',sans-serif" }}>
                     <i className="bi bi-pie-chart-fill text-success me-2"></i>Reports &amp; Recovery Breakdown
                   </h6>
-                  <small className="text-muted">Lost vs Found vs Returned ratio</small>
+                  <small className="text-muted">Click or hover a slice to inspect</small>
                 </div>
                 <span className="badge rounded-pill" style={{ background: '#d1fae5', color: '#065f46', fontSize: 11 }}>
-                  {reports.length} Total
+                  {reportBreakdownPie[activePieIndex]
+                    ? `${reportBreakdownPie[activePieIndex].name}: ${reportBreakdownPie[activePieIndex].value}`
+                    : `${reports.length} Total`}
                 </span>
               </div>
 
               {reportBreakdownPie.length > 0 ? (
-                <ResponsiveContainer width="100%" height={230}>
+                <ResponsiveContainer width="100%" height={240}>
                   <PieChart>
                     <Pie
                       data={reportBreakdownPie}
                       cx="50%"
                       cy="50%"
-                      innerRadius={56}
-                      outerRadius={88}
-                      paddingAngle={4}
+                      innerRadius={0}
+                      outerRadius={84}
                       dataKey="value"
-                      stroke="none"
-                      animationDuration={950}
+                      stroke="#ffffff"
+                      strokeWidth={2}
+                      activeIndex={activePieIndex}
+                      activeShape={renderActivePieSlice}
+                      onMouseEnter={(_, index) => setActivePieIndex(index)}
+                      onClick={(_, index) => setActivePieIndex(index)}
+                      animationDuration={900}
                       label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
                     >
                       {reportBreakdownPie.map((_, i) => (
-                        <Cell key={i} fill={REPORT_PIE_COLORS[i % REPORT_PIE_COLORS.length]} />
+                        <Cell key={i} fill={REPORT_PIE_COLORS[i % REPORT_PIE_COLORS.length]} style={{ cursor: 'pointer' }} />
                       ))}
                     </Pie>
                     <Tooltip content={<PieTooltip />} />
@@ -406,29 +443,41 @@ export default function Admin() {
                   <h6 className="fw-bold text-dark mb-0" style={{ fontFamily: "'Sora',sans-serif" }}>
                     <i className="bi bi-tags-fill text-success me-2"></i>Category Distribution
                   </h6>
-                  <small className="text-muted">Reported items grouped by category</small>
+                  <small className="text-muted">Click a slice to filter reports by category</small>
                 </div>
                 <span className="badge rounded-pill" style={{ background: '#d1fae5', color: '#065f46', fontSize: 11 }}>
-                  {categoryPieData.length} Categories
+                  {categoryPieData[activeCatIndex]
+                    ? `${categoryPieData[activeCatIndex].name}: ${categoryPieData[activeCatIndex].value}`
+                    : `${categoryPieData.length} Categories`}
                 </span>
               </div>
 
               {categoryPieData.length > 0 ? (
-                <ResponsiveContainer width="100%" height={230}>
+                <ResponsiveContainer width="100%" height={240}>
                   <PieChart>
                     <Pie
                       data={categoryPieData}
                       cx="50%"
                       cy="50%"
-                      innerRadius={56}
-                      outerRadius={88}
-                      paddingAngle={3}
+                      innerRadius={0}
+                      outerRadius={84}
                       dataKey="value"
-                      stroke="none"
-                      animationDuration={950}
+                      stroke="#ffffff"
+                      strokeWidth={2}
+                      activeIndex={activeCatIndex}
+                      activeShape={renderActivePieSlice}
+                      onMouseEnter={(_, index) => setActiveCatIndex(index)}
+                      onClick={(entry, index) => {
+                        setActiveCatIndex(index);
+                        if (entry?.name) {
+                          setActiveTab('reports');
+                          setSelectedCategory(entry.name);
+                        }
+                      }}
+                      animationDuration={900}
                     >
                       {categoryPieData.map((_, i) => (
-                        <Cell key={i} fill={CATEGORY_PIE_COLORS[i % CATEGORY_PIE_COLORS.length]} />
+                        <Cell key={i} fill={CATEGORY_PIE_COLORS[i % CATEGORY_PIE_COLORS.length]} style={{ cursor: 'pointer' }} />
                       ))}
                     </Pie>
                     <Tooltip content={<PieTooltip />} />
@@ -439,6 +488,110 @@ export default function Admin() {
                 <div className="text-center py-5 text-muted small">No category data available yet.</div>
               )}
             </div>
+          </div>
+        </div>
+
+        {/* Systemic Recovery Flowchart */}
+        <div className="rounded-4 p-4 mb-4 a-card" style={{ animation: 'aFadeUp 0.4s ease both' }}>
+          <div className="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
+            <div>
+              <h6 className="fw-bold text-dark mb-0" style={{ fontFamily: "'Sora',sans-serif" }}>
+                <i className="bi bi-diagram-3-fill text-success me-2"></i>Systemic Campus Recovery Flowchart
+              </h6>
+              <small className="text-muted">End-to-end live workflow — click any stage to jump to its records</small>
+            </div>
+            <span className="badge rounded-pill" style={{ background: '#064e3b', color: '#6ee7b7', fontSize: 11 }}>
+              Live Pipeline
+            </span>
+          </div>
+
+          <div className="d-flex flex-column flex-lg-row align-items-stretch align-items-lg-center justify-content-between gap-2">
+            {[
+              {
+                step: '01',
+                title: 'Reports Filed',
+                count: reports.length,
+                sub: `${stats.totalLost || 0} Lost • ${stats.totalFound || 0} Found`,
+                icon: 'bi-file-earmark-plus-fill',
+                accent: '#059669',
+                tab: 'reports',
+              },
+              {
+                step: '02',
+                title: 'Active Searching',
+                count: reports.filter((r) => !['returned', 'closed'].includes((r.status || '').toLowerCase())).length,
+                sub: 'Indexed in Match Engine',
+                icon: 'bi-cpu-fill',
+                accent: '#0d9488',
+                tab: 'reports',
+              },
+              {
+                step: '03',
+                title: 'Claims Submitted',
+                count: claims.length,
+                sub: 'Proof under review',
+                icon: 'bi-shield-lock-fill',
+                accent: '#0284c7',
+                tab: 'claims',
+              },
+              {
+                step: '04',
+                title: 'Approved / Meeting',
+                count: claims.filter((c) => {
+                  const s = (c.status || '').toLowerCase();
+                  return s.includes('approved') || s.includes('confirmed');
+                }).length,
+                sub: 'Handover scheduled',
+                icon: 'bi-calendar2-check-fill',
+                accent: '#7c3aed',
+                tab: 'claims',
+              },
+              {
+                step: '05',
+                title: 'Returned',
+                count: claims.filter((c) => (c.status || '').toLowerCase().includes('returned')).length || stats.totalReturned || 0,
+                sub: 'Completed handovers',
+                icon: 'bi-check-circle-fill',
+                accent: '#16a34a',
+                tab: 'claims',
+              },
+            ].map((node, idx, arr) => (
+              <React.Fragment key={node.step}>
+                <div
+                  onClick={() => setActiveTab(node.tab)}
+                  className="flex-fill rounded-4 p-3 a-pill"
+                  style={{
+                    background: '#ffffff',
+                    border: `1.5px solid ${node.accent}40`,
+                    boxShadow: '0 4px 12px rgba(5,150,105,0.06)',
+                    cursor: 'pointer',
+                    minWidth: 0,
+                  }}
+                >
+                  <div className="d-flex align-items-center justify-content-between mb-2">
+                    <span
+                      className="badge rounded-pill fw-bold"
+                      style={{ background: `${node.accent}18`, color: node.accent, fontSize: 10 }}
+                    >
+                      STEP {node.step}
+                    </span>
+                    <i className={`bi ${node.icon}`} style={{ color: node.accent, fontSize: 17 }}></i>
+                  </div>
+                  <div className="fs-4 fw-bold text-dark lh-1 mb-1" style={{ fontFamily: "'Sora',sans-serif" }}>
+                    {node.count}
+                  </div>
+                  <div className="small fw-bold text-dark text-truncate">{node.title}</div>
+                  <div className="text-muted text-truncate" style={{ fontSize: 11 }}>{node.sub}</div>
+                </div>
+
+                {idx < arr.length - 1 && (
+                  <div className="text-center text-success flex-shrink-0 px-1" style={{ fontSize: 20 }}>
+                    <i className="bi bi-arrow-right-circle-fill d-none d-lg-inline"></i>
+                    <i className="bi bi-arrow-down-circle-fill d-inline d-lg-none"></i>
+                  </div>
+                )}
+              </React.Fragment>
+            ))}
           </div>
         </div>
 
