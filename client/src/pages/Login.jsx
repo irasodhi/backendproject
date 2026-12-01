@@ -89,3 +89,77 @@ export default function Login() {
                     <label className="form-label fw-semibold text-dark small mb-1">Email Address</label>
                     <div className="input-group">
                       <span className="input-group-text border-end-0 text-muted" style={{ background: 'var(--bg-elevated)' }}>
+                        <i className="bi bi-envelope"></i>
+                      </span>
+                      <input
+                        type="email"
+                        className="form-control border-start-0 ps-0"
+                        placeholder="Enter your email address"
+                        autoComplete="email"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        required
+                      />
+                    </div>
+
+                  </div>
+
+                  <div className="mb-3">
+                    <div className="d-flex justify-content-between align-items-center mb-1">
+                      <label className="form-label fw-semibold text-dark small mb-0">Password</label>
+                    </div>
+                    <div className="input-group">
+                      <span className="input-group-text border-end-0 text-muted" style={{ background: 'var(--bg-elevated)' }}>
+                        <i className="bi bi-lock"></i>
+                      </span>
+                      <input
+                        type={showPassword ? 'text' : 'password'}
+                        className="form-control border-start-0 border-end-0 ps-0"
+                        placeholder="Enter your password"
+                        autoComplete="current-password"
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        required
+                      />
+                      <button
+                        type="button"
+                        className="input-group-text border-start-0 text-muted"
+                        style={{ background: 'var(--bg-elevated)' }}
+                        onClick={() => setShowPassword(!showPassword)}
+                        aria-label="Toggle password visibility"
+                      >
+                        <i className={`bi ${showPassword ? 'bi-eye-slash' : 'bi-eye'}`}></i>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="d-flex align-items-center justify-content-between mb-4">
+                    <div className="form-check">
+                      <input className="form-check-input" type="checkbox" id="rememberMe" defaultChecked />
+                      <label className="form-check-label small text-muted" htmlFor="rememberMe">
+                        Remember me on this browser
+                      </label>
+                    </div>
+                  </div>
+
+                  <button type="submit" className="btn btn-auth w-100 fw-bold py-2 mb-3" disabled={loading}>
+                    {loading ? 'Signing in…' : 'Sign In'} <i className="bi bi-arrow-right ms-1"></i>
+                  </button>
+
+                  <div className="text-center pt-2">
+                    <p className="text-muted small mb-0">
+                      Don't have an account?{' '}
+                      <Link to="/signup" className="fw-bold text-decoration-none" style={{ color: 'var(--primary-color)' }}>
+                        Create an account
+                      </Link>
+                    </p>
+                  </div>
+                </form>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
