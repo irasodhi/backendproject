@@ -45,14 +45,6 @@ const ZONES = [
   { name: 'Other', icon: 'bi-geo-alt' },
 ];
 
-const QUICK_TEMPLATES = [
-  { label: 'Phone / Earbuds', icon: 'bi-phone', itemName: 'Smartphone / Earbuds', category: 'Electronics', electronicType: 'Smartphone', color: 'Black' },
-  { label: 'Wallet', icon: 'bi-wallet2', itemName: 'Leather Wallet', category: 'Wallets', color: 'Brown' },
-  { label: 'Student ID', icon: 'bi-person-badge', itemName: 'Campus Student ID Card', category: 'ID Cards', color: 'White' },
-  { label: 'Backpack', icon: 'bi-backpack', itemName: 'College Backpack', category: 'Bags', color: 'Black' },
-  { label: 'Keys', icon: 'bi-key', itemName: 'Keychain with Keys', category: 'Keys', color: 'Grey' },
-];
-
 const TRAIT_CHIPS = [
   'Has stickers', 'Slight scratches', 'In protective case', 'Contains ID/cards', 'With keychain', 'Brand logo visible',
 ];
@@ -107,13 +99,6 @@ export default function Report() {
   const removeImage = (e) => {
     e.stopPropagation();
     setImagePreview('');
-  };
-
-  const applyTemplate = (tpl) => {
-    setItemName(tpl.itemName);
-    setCategory(tpl.category);
-    if (tpl.electronicType) setElectronicType(tpl.electronicType);
-    setColor(tpl.color);
   };
 
   const appendTrait = (trait) => {
@@ -205,29 +190,27 @@ export default function Report() {
   const activeColorObj = COLORS.find((c) => c.name === color);
 
   return (
-    <div style={{ background: 'linear-gradient(160deg, #ecfdf5 0%, #f0fdf4 50%, #d1fae5 100%)', minHeight: 'calc(100vh - 64px)', paddingBottom: 28 }}>
+    <div style={{ background: 'linear-gradient(160deg, #d1fae5 0%, #ecfdf5 45%, #a7f3d0 100%)', minHeight: 'calc(100vh - 64px)', paddingBottom: 28 }}>
       <style>{`
         @keyframes stepSlide { from { opacity: 0; transform: translateX(16px); } to { opacity: 1; transform: translateX(0); } }
         @keyframes rPop { 0% { opacity: 0; transform: scale(0.85); } 65% { transform: scale(1.03); } 100% { opacity: 1; transform: scale(1); } }
         .r-step-pane { animation: stepSlide 0.28s cubic-bezier(0.22, 1, 0.36, 1) both; }
-        .r-box-hover { background: linear-gradient(180deg, #ffffff 0%, #f0fdf4 100%) !important; border: 1px solid #a7f3d0 !important; box-shadow: 0 6px 20px rgba(5, 150, 105, 0.08) !important; transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease, border-color 0.28s ease; }
-        .r-box-hover:hover { transform: translateY(-5px); box-shadow: 0 18px 36px rgba(16, 185, 129, 0.2), 0 4px 14px rgba(6, 78, 59, 0.08) !important; border-color: #10b981 !important; }
+        .r-box-hover { background: linear-gradient(180deg, #ffffff 0%, #ecfdf5 100%) !important; border: 1.5px solid #6ee7b7 !important; box-shadow: 0 8px 24px rgba(5, 150, 105, 0.1) !important; transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease, border-color 0.28s ease; }
+        .r-box-hover:hover { transform: translateY(-5px); box-shadow: 0 18px 36px rgba(5, 150, 105, 0.22), 0 4px 14px rgba(6, 78, 59, 0.08) !important; border-color: #059669 !important; }
         .r-chip { transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, border-color 0.2s ease; cursor: pointer; }
-        .r-chip:hover { transform: translateY(-2.5px) scale(1.02); box-shadow: 0 6px 14px rgba(16, 185, 129, 0.2); }
+        .r-chip:hover { transform: translateY(-2.5px) scale(1.02); box-shadow: 0 6px 14px rgba(16, 185, 129, 0.22); }
         .r-chip:active { transform: scale(0.97); }
         .r-swatch { width: 30px; height: 30px; border-radius: 50%; cursor: pointer; transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.18s ease; display: inline-flex; align-items: center; justify-content: center; }
         .r-swatch:hover { transform: scale(1.18) translateY(-2px); }
       `}</style>
 
-      {/* Compact Header */}
+      {/* Emerald Theme Header */}
       <header
         style={{
-          background: isLost
-            ? 'linear-gradient(135deg, #1f0a0a 0%, #450a0a 55%, #7f1d1d 100%)'
-            : 'linear-gradient(135deg, #041512 0%, #064e3b 55%, #065f46 100%)',
-          padding: '16px 0',
+          background: 'linear-gradient(135deg, #031510 0%, #064e3b 55%, #047857 100%)',
+          padding: '18px 0',
           color: '#fff',
-          transition: 'background 0.4s ease',
+          borderBottom: '1px solid rgba(52, 211, 153, 0.28)',
         }}
       >
         <div className="container d-flex align-items-center justify-content-between flex-wrap gap-2">
@@ -235,11 +218,11 @@ export default function Report() {
             <div
               className="rounded-3 d-flex align-items-center justify-content-center"
               style={{
-                width: 40,
-                height: 40,
-                background: isLost ? 'rgba(239,68,68,0.22)' : 'rgba(16,185,129,0.22)',
-                color: isLost ? '#fca5a5' : '#6ee7b7',
-                border: `1px solid ${isLost ? 'rgba(239,68,68,0.4)' : 'rgba(16,185,129,0.4)'}`,
+                width: 42,
+                height: 42,
+                background: 'rgba(16,185,129,0.22)',
+                color: '#6ee7b7',
+                border: '1px solid rgba(52,211,153,0.45)',
               }}
             >
               <i className={`bi ${isLost ? 'bi-broadcast' : 'bi-stars'} fs-5`} />
@@ -248,8 +231,8 @@ export default function Report() {
               <h4 className="fw-bold mb-0 text-white" style={{ fontFamily: "'Sora',sans-serif" }}>
                 {isLost ? 'Report a Lost Belonging' : 'Report a Found Item'}
               </h4>
-              <p className="mb-0" style={{ fontSize: 12, color: 'rgba(255,255,255,0.7)' }}>
-                3 quick steps • No scrolling needed
+              <p className="mb-0" style={{ fontSize: 12, color: 'rgba(209, 250, 229, 0.8)' }}>
+                3 quick steps to submit your campus report
               </p>
             </div>
           </div>
@@ -309,7 +292,7 @@ export default function Report() {
             <div className="col-lg-7">
               <div className="rounded-4 p-3 p-md-4 shadow-sm h-100 d-flex flex-column r-box-hover">
                 {/* Stepper Pills */}
-                <div className="d-flex gap-2 mb-3 pb-3 border-bottom">
+                <div className="d-flex gap-2 mb-3 pb-3 border-bottom border-success-subtle">
                   {STEPS.map((s) => {
                     const active = step === s.id;
                     const completed =
@@ -323,9 +306,9 @@ export default function Report() {
                         className="btn btn-sm flex-fill rounded-3 py-2 px-2 d-flex align-items-center justify-content-center gap-1.5 fw-semibold r-chip"
                         style={{
                           fontSize: 12,
-                          background: active ? '#0f172a' : completed ? '#ecfdf5' : '#f8fafc',
-                          color: active ? '#fff' : completed ? '#059669' : '#64748b',
-                          border: active ? '1px solid #0f172a' : completed ? '1px solid #a7f3d0' : '1px solid #e2e8f0',
+                          background: active ? '#064e3b' : completed ? '#d1fae5' : '#ecfdf5',
+                          color: active ? '#fff' : '#065f46',
+                          border: active ? '1px solid #064e3b' : '1px solid #a7f3d0',
                         }}
                       >
                         <i className={`bi ${completed ? 'bi-check-circle-fill' : s.icon}`}></i>
@@ -338,24 +321,6 @@ export default function Report() {
                 {/* STEP 1: Item & Color */}
                 {step === 1 && (
                   <div key="step1" className="r-step-pane flex-grow-1">
-                    {/* Quick Templates */}
-                    <div className="d-flex align-items-center flex-wrap gap-1.5 mb-3">
-                      <span className="text-muted fw-bold" style={{ fontSize: 11 }}>
-                        <i className="bi bi-lightning-charge-fill text-warning me-1"></i>Quick Fill:
-                      </span>
-                      {QUICK_TEMPLATES.map((tpl) => (
-                        <button
-                          key={tpl.label}
-                          type="button"
-                          onClick={() => applyTemplate(tpl)}
-                          className="btn btn-sm rounded-pill px-2.5 py-0.5 r-chip"
-                          style={{ fontSize: 11, background: '#f8fafc', color: '#334155', border: '1px solid #e2e8f0' }}
-                        >
-                          <i className={`bi ${tpl.icon} text-success me-1`}></i>{tpl.label}
-                        </button>
-                      ))}
-                    </div>
-
                     {/* Item Name */}
                     <div className="mb-3">
                       <label className="form-label small fw-bold text-dark mb-1">
@@ -363,7 +328,8 @@ export default function Report() {
                       </label>
                       <input
                         type="text"
-                        className="form-control bg-light py-2 fw-medium"
+                        className="form-control py-2 fw-medium"
+                        style={{ background: '#ecfdf5', border: '1px solid #a7f3d0' }}
                         placeholder="e.g. Green Leather Wallet, Apple AirPods Pro"
                         value={itemName}
                         onChange={(e) => setItemName(e.target.value)}
@@ -634,7 +600,8 @@ export default function Report() {
                       key="btn-next-step"
                       type="button"
                       onClick={handleNext}
-                      className="btn btn-sm btn-dark rounded-pill px-4 py-1.5 fw-bold r-chip"
+                      className="btn btn-sm rounded-pill px-4 py-1.5 fw-bold text-white r-chip"
+                      style={{ background: '#059669', border: 'none', boxShadow: '0 4px 12px rgba(5,150,105,0.28)' }}
                     >
                       Next Step <i className="bi bi-arrow-right ms-1"></i>
                     </button>
