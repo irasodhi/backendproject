@@ -3,9 +3,10 @@
  * Wraps REST endpoints for authentication, reports, claims, and notifications.
  */
 
-// Always use relative /api path so Vite's dev-server proxy and production
-// static serving both work correctly (no cross-origin issues).
-const API_BASE = '/api';
+// When running on Vite dev server (:5173), call backend on :5000 directly;
+// otherwise use relative /api path (works on :5000 production build & Vercel).
+const isViteDev = typeof window !== 'undefined' && window.location.port === '5173';
+const API_BASE = isViteDev ? 'http://localhost:5000/api' : '/api';
 
 export function getToken() {
   return localStorage.getItem('campusfind_token') || null;
