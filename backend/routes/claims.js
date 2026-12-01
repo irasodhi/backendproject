@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const Claim = require('../models/Claim');
 const Report = require('../models/Report');
+const Notification = require('../models/Notification');
 const { protect, optionalAuth } = require('../middleware/auth');
 
 const genClaimId = () => 'CLM-' + Date.now().toString().slice(-7) + Math.floor(Math.random() * 100);
@@ -103,6 +104,18 @@ router.post('/', optionalAuth, async (req, res) => {
 
 
 
+    if (oEmail) {
+      await Notification.create({
+        recipientEmail: oEmail,
+        senderEmail: cEmail,
+        senderName: cName,
+        type: 'Claim Request',
+        message: `${cName} submitted a claim for "${itemName || 'your item'}" with ownership proof.`,
+        reportId: rId,
+        claimId: claim.claimId,
+      }).catch((e) => console.warn('[CLAIM NOTIF WARN]', e.message));
+    }
+
     res.status(201).json({ success: true, message: 'Claim submitted!', claim });
   } catch (err) {
     console.error('[CREATE CLAIM ERROR]', err.message);
@@ -115,7 +128,7 @@ router.post('/', optionalAuth, async (req, res) => {
 // @access Public / Private
 router.put('/:claimId/status', optionalAuth, async (req, res) => {
   try {
-    const { status, rejectionReason, meetingDetails, founderFeedback } = req.body;
+    const { status, rejectionReason, meetingDetails, founderFeedback, proofDetails } = req.body;
     const claim = await Claim.findOne({ claimId: req.params.claimId });
     if (!claim) return res.status(404).json({ success: false, message: 'Claim not found.' });
 
@@ -123,6 +136,10 @@ router.put('/:claimId/status', optionalAuth, async (req, res) => {
     if (rejectionReason !== undefined) claim.rejectionReason = rejectionReason;
     if (meetingDetails !== undefined) claim.meetingDetails = meetingDetails;
     if (founderFeedback !== undefined) claim.founderFeedback = founderFeedback;
+    if (proofDetails !== undefined) {
+      claim.proofDetails = proofDetails;
+      claim.providedProof = proofDetails;
+    }
 
     await claim.save();
 
@@ -166,6 +183,26 @@ router.post('/:claimId/messages', optionalAuth, async (req, res) => {
     res.status(201).json({ success: true, message: savedMsg });
   } catch (err) {
     console.error('[ADD MESSAGE ERROR]', err.message);
+    res.status(500).json({ success: false, message: 'Server error.' });
+  }
+});
+
+// ─── DELETE /api/claims/:claimId ────────────────────────────────────
+// @desc  Admin: delete a claim
+// @access Private (admin)
+router.delete('/:claimId', protect, async (req, res) => {
+  try {
+    if (req.user.role !== 'admin') {
+      return res.status(403).json({ success: false, message: 'Not authorised. Admin only.' });
+    }
+    const claim = await Claim.findOne({ claimId: req.params.claimId });
+    if (!claim) {
+      return res.status(404).json({ success: false, message: 'Claim not found.' });
+    }
+    await claim.deleteOne();
+    res.json({ success: true, message: 'Claim deleted successfully.' });
+  } catch (err) {
+    console.error('[DELETE CLAIM ERROR]', err.message);
     res.status(500).json({ success: false, message: 'Server error.' });
   }
 });
