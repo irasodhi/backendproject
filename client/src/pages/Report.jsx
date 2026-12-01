@@ -77,6 +77,7 @@ export default function Report() {
   const [loading, setLoading] = useState(false);
   const [feedback, setFeedback] = useState(null);
   const [publishedReportId, setPublishedReportId] = useState(null);
+  const [focusedPanel, setFocusedPanel] = useState(null);
 
   const isLost = type === 'lost';
   const themeAccent = isLost ? '#ef4444' : '#10b981';
@@ -195,8 +196,16 @@ export default function Report() {
         @keyframes stepSlide { from { opacity: 0; transform: translateX(16px); } to { opacity: 1; transform: translateX(0); } }
         @keyframes rPop { 0% { opacity: 0; transform: scale(0.85); } 65% { transform: scale(1.03); } 100% { opacity: 1; transform: scale(1); } }
         .r-step-pane { animation: stepSlide 0.28s cubic-bezier(0.22, 1, 0.36, 1) both; }
-        .r-box-hover { background: linear-gradient(180deg, #ffffff 0%, #ecfdf5 100%) !important; border: 1.5px solid #6ee7b7 !important; box-shadow: 0 8px 24px rgba(5, 150, 105, 0.1) !important; transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease, border-color 0.28s ease; }
+        .r-box-hover { background: linear-gradient(180deg, #ffffff 0%, #ecfdf5 100%) !important; border: 1.5px solid #6ee7b7 !important; box-shadow: 0 8px 24px rgba(5, 150, 105, 0.1) !important; transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease, filter 0.3s ease, box-shadow 0.35s ease, border-color 0.3s ease; position: relative; z-index: 1; }
         .r-box-hover:hover { transform: translateY(-5px); box-shadow: 0 18px 36px rgba(5, 150, 105, 0.22), 0 4px 14px rgba(6, 78, 59, 0.08) !important; border-color: #059669 !important; }
+        .r-panel-dimmed { opacity: 0.45 !important; transform: scale(0.96) !important; filter: blur(1px); }
+        @media (min-width: 992px) {
+          .r-panel-left.r-focused { transform: translateX(22%) scale(1.03) !important; z-index: 30; border-color: #059669 !important; box-shadow: 0 28px 64px rgba(5, 150, 105, 0.3), 0 0 0 2px #10b981 !important; }
+          .r-panel-right.r-focused { transform: translateX(-34%) scale(1.03) !important; z-index: 30; border-color: #059669 !important; box-shadow: 0 28px 64px rgba(5, 150, 105, 0.3), 0 0 0 2px #10b981 !important; }
+        }
+        @media (max-width: 991.98px) {
+          .r-focused { transform: scale(1.02) !important; z-index: 30; border-color: #059669 !important; box-shadow: 0 20px 44px rgba(5, 150, 105, 0.28) !important; }
+        }
         .r-chip { transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, border-color 0.2s ease; cursor: pointer; }
         .r-chip:hover { transform: translateY(-2.5px) scale(1.02); box-shadow: 0 6px 14px rgba(16, 185, 129, 0.22); }
         .r-chip:active { transform: scale(0.97); }
@@ -290,7 +299,13 @@ export default function Report() {
           <div className="row g-3 align-items-stretch">
             {/* LEFT COLUMN: Compact Animated Stepper Card */}
             <div className="col-lg-7">
-              <div className="rounded-4 p-3 p-md-4 shadow-sm h-100 d-flex flex-column r-box-hover">
+              <div
+                onClick={() => setFocusedPanel('left')}
+                onMouseLeave={() => setFocusedPanel(null)}
+                className={`rounded-4 p-3 p-md-4 shadow-sm h-100 d-flex flex-column r-box-hover r-panel-left ${
+                  focusedPanel === 'left' ? 'r-focused' : focusedPanel === 'right' ? 'r-panel-dimmed' : ''
+                }`}
+              >
                 {/* Stepper Pills */}
                 <div className="d-flex gap-2 mb-3 pb-3 border-bottom border-success-subtle">
                   {STEPS.map((s) => {
@@ -630,7 +645,13 @@ export default function Report() {
 
             {/* RIGHT COLUMN: Compact Live Card Preview + Readiness */}
             <div className="col-lg-5">
-              <div className="rounded-4 p-3 p-md-4 shadow-sm h-100 d-flex flex-column justify-content-between r-box-hover">
+              <div
+                onClick={() => setFocusedPanel('right')}
+                onMouseLeave={() => setFocusedPanel(null)}
+                className={`rounded-4 p-3 p-md-4 shadow-sm h-100 d-flex flex-column justify-content-between r-box-hover r-panel-right ${
+                  focusedPanel === 'right' ? 'r-focused' : focusedPanel === 'left' ? 'r-panel-dimmed' : ''
+                }`}
+              >
                 <div>
                   {/* Readiness Bar */}
                   <div className="mb-3 pb-3 border-bottom">
