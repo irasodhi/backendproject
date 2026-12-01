@@ -1,4 +1,6 @@
-require('dotenv').config();
+const path = require('path');
+require('dotenv').config({ path: path.join(__dirname, '.env') });
+require('dotenv').config({ path: path.join(__dirname, '..', '.env') });
 const mongoose = require('mongoose');
 const User = require('./models/User');
 const Report = require('./models/Report');
@@ -102,8 +104,7 @@ async function seedDatabase() {
     console.log('✅ Connected to MongoDB Atlas!');
 
     console.log('🧹 Clearing old demo data...');
-    await User.deleteMany({});
-    await Report.deleteMany({});
+    // Preserved existing database collections
 
     console.log('🌱 Seeding demo users...');
     for (const u of demoUsers) {
