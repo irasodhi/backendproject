@@ -122,3 +122,127 @@ export default function Navbar() {
                   <span id="nav-notif-badge" className="notif-badge">
                     {unreadCount}
                   </span>
+                )}
+              </button>
+
+              {bellOpen && (
+                <div
+                  className="dropdown-menu dropdown-menu-end notif-flyout-dropdown shadow-lg border-0 p-0 show position-absolute"
+                  style={{ right: 0, marginTop: '8px', zIndex: 1100 }}
+                >
+                  <div className="notif-dropdown-header d-flex align-items-center justify-content-between">
+                    <div className="d-flex align-items-center gap-2.5 position-relative" style={{ zIndex: 2 }}>
+                      <div
+                        className="rounded-circle d-flex align-items-center justify-content-center"
+                        style={{
+                          width: '32px',
+                          height: '32px',
+                          background: 'rgba(0,230,118,0.18)',
+                          color: 'var(--emerald-primary)',
+                          fontSize: '0.95rem',
+                          boxShadow: '0 0 12px rgba(0,230,118,0.3)',
+                        }}
+                      >
+                        <i className="bi bi-bell-fill"></i>
+                      </div>
+                      <div>
+                        <h6
+                          className="fw-bold mb-0 text-white"
+                          style={{ fontFamily: "'Sora',sans-serif", fontSize: '0.92rem', letterSpacing: '-0.01em' }}
+                        >
+                          Notifications
+                        </h6>
+                        <span className="extra-small text-light opacity-75" style={{ fontSize: '0.7rem' }}>
+                          Real-time Campus Alerts
+                        </span>
+                      </div>
+                    </div>
+                    <div className="d-flex align-items-center gap-2 position-relative" style={{ zIndex: 2 }}>
+                      <span
+                        id="nav-notif-unread-count"
+                        className="badge rounded-pill"
+                        style={{
+                          background: 'rgba(0,230,118,0.2)',
+                          color: 'var(--emerald-primary)',
+                          border: '1px solid rgba(0,230,118,0.35)',
+                          fontSize: '0.68rem',
+                          padding: '0.35em 0.7em',
+                        }}
+                      >
+                        {unreadCount} New
+                      </span>
+                      {notifications.length > 0 && (
+                        <button
+                          type="button"
+                          className="btn btn-sm btn-outline-light rounded-pill extra-small py-0.5 px-2 text-decoration-none"
+                          onClick={handleClearAll}
+                          title="Clear all notifications"
+                          style={{ fontSize: '0.68rem', opacity: 0.85 }}
+                        >
+                          <i className="bi bi-trash3 me-1"></i>Clear
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  <div id="nav-notif-dropdown-list" style={{ maxHeight: '400px', overflowY: 'auto' }}>
+                    {notifications.length === 0 ? (
+                      <div className="text-center py-5 px-4 notif-empty-state">
+                        <div
+                          className="rounded-circle d-inline-flex align-items-center justify-content-center mb-3"
+                          style={{
+                            width: '54px',
+                            height: '54px',
+                            background: 'rgba(0,230,118,0.12)',
+                            color: '#059669',
+                            boxShadow: '0 0 20px rgba(0,230,118,0.15)',
+                          }}
+                        >
+                          <i className="bi bi-bell-slash fs-4"></i>
+                        </div>
+                        <h6 className="fw-bold text-dark mb-1" style={{ fontFamily: "'Sora',sans-serif", fontSize: '0.95rem' }}>
+                          All Caught Up!
+                        </h6>
+                        <p className="extra-small text-muted mb-0" style={{ lineHeight: 1.4 }}>
+                          No new notifications right now.
+                        </p>
+                      </div>
+                    ) : (
+                      notifications.map((n, i) => (
+                        <div key={n.id || n._id || i} className={`notif-dropdown-item ${!n.isRead ? 'is-unread' : ''}`}>
+                          <div className="d-flex align-items-start gap-2.5">
+                            <div className="notif-item-icon-box" style={{ background: 'rgba(0,230,118,0.15)', color: 'var(--emerald-primary)' }}>
+                              <i className="bi bi-bell-fill"></i>
+                            </div>
+                            <div className="flex-grow-1">
+                              <div className="d-flex justify-content-between align-items-center mb-1">
+                                <span className="badge rounded-pill" style={{ background: '#e0f2fe', color: '#0369a1', fontSize: '0.65rem' }}>
+                                  {n.type || 'Alert'}
+                                </span>
+                                <span className="extra-small text-muted">{n.date || 'Just now'}</span>
+                              </div>
+                              <p className="small text-dark mb-0 fw-medium" style={{ fontSize: '0.82rem', lineHeight: 1.35 }}>
+                                {n.message || n.text}
+                              </p>
+                            </div>
+                          </div>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </div>
+              )}
+            </li>
+
+            {/* User display */}
+            <li className="nav-item ms-lg-3 mt-2 mt-lg-0" id="nav-user-display">
+              {isAuthenticated ? (
+                <div className="dropdown">
+                  <button
+                    className="btn btn-sm btn-light dropdown-toggle border shadow-sm fw-bold text-dark px-3 rounded-pill d-flex align-items-center gap-2"
+                    type="button"
+                    data-bs-toggle="dropdown"
+                    aria-expanded="false"
+                  >
+                    <span
+                      className="rounded-circle d-flex align-items-center justify-content-center text-dark fw-bold"
