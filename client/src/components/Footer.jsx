@@ -1,44 +1,40 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 
 export default function Footer() {
   return (
-    <footer>
-      <div className="container">
-        <div className="row g-4 align-items-center justify-content-between mb-4">
-          <div className="col-md-6 text-center text-md-start">
-            <div className="d-flex align-items-center gap-2 justify-content-center justify-content-md-start mb-2">
-              <span className="brand-icon" style={{ width: '30px', height: '30px', fontSize: '0.95rem' }}>
-                <i className="bi bi-search-heart"></i>
-              </span>
-              <strong className="text-white fs-5" style={{ fontFamily: "'Sora', sans-serif" }}>
-                Campus<span style={{ color: 'var(--emerald-primary)' }}>Find</span>
-              </strong>
-            </div>
-            <p className="small text-muted mb-0">
-              Next generation intelligent matching platform. Built with modular client architecture, local storage, and multi-attribute similarity scoring.
-            </p>
+    <footer
+      style={{
+        background: '#031510',
+        color: '#ecfdf5',
+        borderTop: '1px solid rgba(52, 211, 153, 0.22)',
+      }}
+    >
+      <style>{`
+        .cf-min-link {
+          color: #d1fae5;
+          text-decoration: none;
+          font-size: 0.85rem;
+          font-weight: 500;
+          transition: color 0.18s ease;
+        }
+        .cf-min-link:hover {
+          color: #34d399;
+        }
+      `}</style>
+
+      <div className="container py-3">
+        <div className="d-flex flex-column flex-md-row align-items-center justify-content-between gap-2">
+          <div style={{ fontSize: '0.82rem', color: '#a7f3d0', fontWeight: 500 }}>
+            &copy; 2026 Campus Lost &amp; Found. All rights reserved.
           </div>
-          <div className="col-md-6 text-center text-md-end">
-            <div
-              className="d-inline-flex align-items-center gap-2 px-3 py-1 rounded-pill"
-              style={{ background: 'rgba(0,230,118,0.1)', border: '1px solid rgba(0,230,118,0.3)' }}
-            >
-              <span
-                className="badge-dot"
-                style={{
-                  width: '8px',
-                  height: '8px',
-                  background: 'var(--emerald-primary)',
-                  borderRadius: '50%',
-                  boxShadow: '0 0 8px var(--emerald-primary)',
-                }}
-              ></span>
-              <span className="small fw-semibold text-white">All Matching Systems Operational</span>
-            </div>
+
+          <div className="d-flex flex-wrap align-items-center justify-content-center gap-4">
+            <Link to="/" className="cf-min-link">Home</Link>
+            <Link to="/report" className="cf-min-link">Report Item</Link>
+            <Link to="/matches" className="cf-min-link">Match Engine</Link>
+            <Link to="/dashboard" className="cf-min-link">Dashboard</Link>
           </div>
-        </div>
-        <div className="text-center pt-3 border-top border-secondary opacity-75 small">
-          &copy; 2026 CampusFind. All rights reserved.
         </div>
       </div>
     </footer>
