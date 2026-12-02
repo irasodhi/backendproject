@@ -404,14 +404,14 @@ export default function Admin() {
               </div>
 
               {reportBreakdownPie.length > 0 ? (
-                <ResponsiveContainer width="100%" height={240}>
-                  <PieChart>
+                <ResponsiveContainer width="100%" height={260}>
+                  <PieChart margin={{ top: 20, right: 20, bottom: 5, left: 20 }}>
                     <Pie
                       data={reportBreakdownPie}
                       cx="50%"
-                      cy="50%"
+                      cy="52%"
                       innerRadius={0}
-                      outerRadius={84}
+                      outerRadius={70}
                       dataKey="value"
                       stroke="#ffffff"
                       strokeWidth={2}
@@ -453,14 +453,14 @@ export default function Admin() {
               </div>
 
               {categoryPieData.length > 0 ? (
-                <ResponsiveContainer width="100%" height={240}>
-                  <PieChart>
+                <ResponsiveContainer width="100%" height={260}>
+                  <PieChart margin={{ top: 20, right: 20, bottom: 5, left: 20 }}>
                     <Pie
                       data={categoryPieData}
                       cx="50%"
-                      cy="50%"
+                      cy="52%"
                       innerRadius={0}
-                      outerRadius={84}
+                      outerRadius={74}
                       dataKey="value"
                       stroke="#ffffff"
                       strokeWidth={2}
