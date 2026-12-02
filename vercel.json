@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "buildCommand": "npm install --prefix client && npm run build --prefix client",
+  "buildCommand": "echo Using prebuilt client/dist",
   "outputDirectory": "client/dist",
   "rewrites": [
     {
