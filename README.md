@@ -1,184 +1,191 @@
-# 🎓 CampusFind — Intelligent Campus Recovery System
+# CampusFind — Campus Lost & Found Recovery System
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-00e676.svg)](https://opensource.org/licenses/MIT)
-[![Bootstrap 5](https://img.shields.io/badge/Bootstrap-5.3.2-purple.svg)](https://getbootstrap.com/)
-[![Pure JavaScript](https://img.shields.io/badge/JavaScript-ES6+-yellow.svg)](https://developer.mozilla.org/)
-[![Status](https://img.shields.io/badge/Status-Production%20Ready-success.svg)]()
+[![React 18](https://img.shields.io/badge/React-18.3-61dafb.svg)](https://react.dev/)
+[![Vite](https://img.shields.io/badge/Vite-5.4-646cff.svg)](https://vitejs.dev/)
+[![Node.js](https://img.shields.io/badge/Node.js-Express%205-339933.svg)](https://expressjs.com/)
+[![MongoDB Atlas](https://img.shields.io/badge/Database-MongoDB%20Atlas-47A248.svg)](https://www.mongodb.com/)
+[![Recharts](https://img.shields.io/badge/Charts-Recharts-22c55e.svg)](https://recharts.org/)
 
-> An intelligent, privacy-first campus recovery web application powered by **multi-attribute similarity scoring**, **zero-knowledge claim verification**, **real-time chat**, and **tamper-proof QR handover authentication**.
+> A full-stack **MERN + Vite React** campus lost-and-found platform featuring **6-factor similarity matching**, **multi-account session switching**, **finder-controlled claim approvals & meeting scheduling**, **QR Pass & QR Scan handover verification**, **real-time notifications**, and an **Admin analytics console**.
 
 ---
 
-## 🌟 Table of Contents
-1. [Key Features](#-key-features)
-2. [Intelligent Matching Engine](#-intelligent-matching-engine)
-3. [System Architecture & File Structure](#-system-architecture--file-structure)
-4. [User Flow & Handover Security](#-user-flow--handover-security)
-5. [Getting Started & Local Setup](#-getting-started--local-setup)
-6. [Pages & Routing Overview](#-pages--routing-overview)
-7. [Default Seed Data & Demo Accounts](#-default-seed-data--demo-accounts)
-8. [Browser Support & Tech Stack](#-browser-support--tech-stack)
+## Table of Contents
+1. [Key Features](#key-features)
+2. [Intelligent Matching Engine](#intelligent-matching-engine)
+3. [Project Structure](#project-structure)
+4. [Getting Started & Local Setup](#getting-started--local-setup)
+5. [Routes & Pages Overview](#routes--pages-overview)
+6. [Vercel Deployment](#vercel-deployment)
+7. [Tech Stack](#tech-stack)
 
 ---
 
 ## Key Features
 
-###  1. Multi-Attribute AI Similarity Match Engine
-- Evaluates lost and found reports using a **mathematical 6-factor weighted algorithm** (Category, Campus Zone, Item Name/Brand NLP, Color Ontology, Temporal Date Decay, Semantic Description).
-- Ranked confidence tiers: **High Match (70%+)**, **Moderate Match (45–69%)**, and **Low Match (<45%)**.
-- Interactive **Live Matching Simulator** on the homepage to test attribute weightings dynamically.
+### 1. Multi-Account Authentication & Switching
+- JWT-based authentication (`/api/auth/signup`, `/api/auth/login`, `/api/auth/me`, `/api/auth/profile`).
+- **Multi-Account Support**: Sign in to multiple accounts simultaneously (`campusfind_accounts` in `localStorage`) and switch seamlessly from the Navbar dropdown without losing sessions.
+- Role-based routing for **Students** (`/dashboard`) and **Admins** (`/admin`).
 
-### 2. Zero-Knowledge Proof Claims
-- Claimants must provide **hidden identifying details** (e.g. engravings, keychain design, lockscreen wallpaper, serial numbers) before finder contact information is revealed.
-- Protects student belongings from false or fraudulent claims.
+### 2. 3-Step Animated Report Wizard (`Report.jsx`)
+- Compact 3-step flow: **1. Item & Color** → **2. Where & When** → **3. Photo & Details**.
+- **Live Feed Preview & AI Match Readiness Meter** on the side that updates in real time as fields and photos are added.
+- Drag-and-drop image upload, icon-tagged categories & campus zones, color swatches, and click-to-center spotlight card focus.
 
-###  3. Tamper-Proof QR Handover Pass & Security Authenticator
-- Generates dynamic **digital QR Handover Passes** with 6-digit security verification PINs upon meeting approval.
-- Integrated **Security Authenticator modal** with PIN validation and simulated camera scanner to securely finalize handovers at campus security checkpoints.
+### 3. Item Match Engine & Neural Photo Inspector (`Matches.jsx`)
+- Automatically matches each target report against opposite-status (`LOST` ↔ `FOUND`) active reports.
+- **Role-Aware Actions**:
+  - **Found items** show **Claim This Item** with a Zero-Knowledge Secret Proof modal.
+  - **Lost items** show **Notify Owner** to send a real-time match alert directly to the owner.
+- **Neural Photo Inspector**: Clicking any item photo opens an interactive dark-emerald modal with an animated SVG confidence ring and 6-factor glowing weight bars.
 
-###  4. In-App Direct Handover Chat
-- Built-in live messaging modal between Finder and Claimant to coordinate safe on-campus meetings.
-- Live timestamped message threads with system confirmation alerts.
+### 4. Student Recovery Dashboard (`Dashboard.jsx`)
+- Animated count-up stat cards + **Claim Status Bar Chart** (`Recharts`).
+- **Claims Received (Finder)**: Review claimant proof, **Approve & Set Meeting Spot** (with campus presets), **Request More Details**, **Reject**, **Mark Returned**, chat directly, and verify handovers using **QR Scan** (`QRScanModal.jsx` with live camera QR scanning & 6-digit PIN fallback).
+- **My Claims (Claimant)**: Track claim status, reply with extra proof if requested, **Confirm Meeting**, chat with the finder, and present your **QR Pass** (`QRPassModal.jsx` with deterministic 6-digit PIN).
+- **Found Alerts & My Reports**: View notifications, check matches, or delete your own reports.
 
-###  5. Real-Time In-App Notification Center
-- Animated dropdown flyout with CSS spring entrance physics (`cubic-bezier(0.34, 1.56, 0.64, 1)`).
-- Visual category pills for *Direct Messages*, *Found Item Alerts*, *Claim Approvals*, and *More Info Requests*.
-- Embedded **1-click direct conversation action buttons** and individual/batch clear controls.
+### 5. Real-Time Notification Center (`Navbar.jsx`, `/api/notifications`)
+- Persistent MongoDB `Notification` model with 5-second polling, unread badge counter, mark-all-read on open, clear-all, outside-click dismissal, and automatic close after inactivity.
 
-###  6. Full-Width Personal Recovery Dashboard
-- Centralized command center tracking:
-  - **Found Alerts**: Reports matching your lost belongings.
-  - **Claims Received**: Review secret proofs submitted for items you found.
-  - **My Claims**: Track status, chat with finders, and generate QR passes.
-  - **My Reports**: Manage and edit your active posts.
-
-###  7. Proactive Authentication Gating
-- Instant modal gate on report submission preventing guest users from losing form progress before signing in.
-- Automatic preservation of `returnUrl` parameters.
-
-###  8. Campus Administration Portal
-- Real-time campus inventory metrics, audit logs, item status overrides, and quick moderation actions.
+### 6. Admin Security & Inventory Console (`Admin.jsx`)
+- **Interactive Solid Pie Charts** (`Recharts`): Reports & Recovery Breakdown and Category Distribution with click/hover slice expansion and category filter integration.
+- **Systemic Recovery Flowchart**: Live 5-stage pipeline (`Reports Filed` → `Active Searching` → `Claims Submitted` → `Approved / Meeting` → `Returned`) with click-to-jump navigation.
+- **3 Management Tabs** with pill-based filters (no dropdowns): **Reports**, **Claims**, and **Users** (including role toggles and an inline **Add Account** form).
 
 ---
 
-##  Intelligent Matching Engine
+## Intelligent Matching Engine
 
-The matching core (`js/matching.js`) computes item similarity ($S$) between target report ($A$) and candidate report ($B$) across 6 weighted dimensions:
+`client/src/services/matching.js` computes a weighted similarity score across 6 attributes using Levenshtein fuzzy string matching and campus zone proximity:
 
-$$\text{Similarity Score} = w_1 S_{\text{Name}} + w_2 S_{\text{Category}} + w_3 S_{\text{Zone}} + w_4 S_{\text{Color}} + w_5 S_{\text{Date}} + w_6 S_{\text{NLP}}$$
-
-| Attribute Factor | Max Weight | Evaluation Logic & Rules |
+| Attribute Factor | Max Weight | Evaluation Logic |
 | :--- | :---: | :--- |
-| **Item Name & Brand NLP** | **25%** | Token matching, recognized brand detection (Apple, Dell, Nike, etc.), Levenshtein distance similarity. |
-| **Category & Device Type** | **20%** | Category ontology matching + specific device-class alignment for electronics (Laptops, Phones, Earbuds). |
-| **Campus Zone Proximity** | **20%** | Exact zone match = 100%; Adjacent campus topological zones (e.g. *Library* $\leftrightarrow$ *Main Block*) = 60%; Non-adjacent = 15%. |
-| **Color Ontology** | **15%** | Color family distance (e.g., *Charcoal* $\leftrightarrow$ *Black* = 75%, *Navy* $\leftrightarrow$ *Black* = 65%). |
-| **Temporal Date Interval** | **10%** | Exponential time decay based on days elapsed between reports ($100\%$ for same-day, decreasing over 14 days). |
-| **Semantic Description** | **10%** | Tokenized Jaccard keyword overlap with stop-word elimination. |
+| **Item Name & Brand NLP** | **25%** | Token overlap, brand recognition, and Levenshtein fuzzy matching for typos. |
+| **Category & Device Type** | **20%** | Category alignment + electronics device-type correlation. |
+| **Campus Zone Proximity** | **20%** | Exact zone match = 100%; adjacent campus zones = 60–75%; distant = 15–20%. |
+| **Color Similarity** | **15%** | Exact match and color-family ontology. |
+| **Temporal Date Interval** | **10%** | Time-decay score based on days between lost and found dates. |
+| **Semantic Description NLP** | **10%** | Keyword overlap with stop-word filtering. |
 
 ---
 
-## 📁 System Architecture & File Structure
+## Project Structure
 
-```
+```text
 campuslostandfound/
-│
-├── backend/              # Node.js + Express REST API Server
-│   ├── models/           # Mongoose schemas (User, Report, Claim, Notification)
-│   ├── routes/           # REST endpoints (/auth, /reports, /claims, /notifications)
-│   ├── middleware/       # JWT auth protector middleware
-│   ├── server.js         # Express app entrypoint & DB connector
-│   └── .env              # Environment config (MONGO_URI, JWT_SECRET, PORT)
-│
-├── index.html            # Landing page with AI simulator, live feed & category explorer
-├── dashboard.html        # Personal recovery dashboard with full-width tabs
-├── report.html           # Multi-step item reporting form with instant auth checks
-├── matches.html          # Intelligent match engine HUD and gathered filter grid
-├── admin.html            # Campus administrator management console
-├── login.html            # Sign-in portal with returnUrl preservation
-├── signup.html           # Student registration page
-│
-├── css/
-│   └── style.css         # Complete TenFore-inspired dark emerald design system & animations
-│
-├── js/
-│   ├── api.js            # CampusFind REST API client (window.CampusFindAPI)
-│   ├── app.js            # Main application controller, UI event bindings & rendering
-│   ├── matching.js       # 6-factor multi-attribute similarity matching algorithm
-│   ├── storage.js        # Data persistence layer with seamless backend sync & local fallback
-│   ├── validation.js     # Form validation engine & input sanity rules
-│   └── ui.js             # Notification toasts, image dropzones & dynamic chips
-│
-└── README.md             # Project documentation
+├── api/
+│   └── index.js                      # Vercel serverless entry (exports backend/server.js)
+├── backend/
+│   ├── middleware/auth.js            # JWT protect & optionalAuth middleware
+│   ├── models/
+│   │   ├── User.js                   # User schema (username, useremail, role, contactPhone)
+│   │   ├── Report.js                 # Lost/Found Report schema (custom REP-ID, image, status)
+│   │   ├── Claim.js                  # Claim schema (proofDetails, meetingDetails, messages)
+│   │   └── Notification.js           # Persistent notification schema
+│   ├── routes/
+│   │   ├── auth.js                   # /api/auth (signup, login, me, profile, users CRUD)
+│   │   ├── reports.js                # /api/reports (list, stats, my, create, update, delete)
+│   │   ├── claims.js                 # /api/claims (all, mine, create, status, messages, delete)
+│   │   └── notifications.js          # /api/notifications (get, create, read-all, clear, delete)
+│   ├── seed.js                       # Database seed script
+│   └── server.js                     # Express app serving API + client/dist React SPA
+├── client/
+│   ├── dist/                         # Production Vite build served by Express & Vercel
+│   ├── src/
+│   │   ├── components/
+│   │   │   ├── Navbar.jsx            # Navigation, multi-account switcher & notification bell
+│   │   │   ├── Footer.jsx            # Minimal dark-emerald footer
+│   │   │   ├── ChatModal.jsx         # Direct finder-claimant handover chat
+│   │   │   ├── QRPassModal.jsx       # Claimant 6-digit PIN & QR pass
+│   │   │   ├── QRScanModal.jsx       # Finder camera QR scanner & PIN verification
+│   │   │   └── NotificationDropdown.jsx
+│   │   ├── context/AuthContext.jsx   # Multi-account session & token manager
+│   │   ├── pages/
+│   │   │   ├── Home.jsx              # Landing page & live campus inventory
+│   │   │   ├── Report.jsx            # 3-step animated Report wizard + live preview
+│   │   │   ├── Matches.jsx           # Match Engine + Neural Photo Inspector
+│   │   │   ├── Dashboard.jsx         # Recovery dashboard + Claim Status bar chart
+│   │   │   ├── Admin.jsx             # Admin analytics, flowchart & moderation console
+│   │   │   ├── Login.jsx             # Sign-in & Add Account flow
+│   │   │   └── Signup.jsx            # Student registration
+│   │   └── services/
+│   │       ├── api.js                # REST API wrapper (AuthAPI, ReportsAPI, ClaimsAPI, NotificationsAPI)
+│   │       └── matching.js           # 6-factor fuzzy similarity engine
+│   ├── package.json
+│   └── vite.config.js                # Dev proxy (/api -> http://localhost:5000)
+├── package.json                      # Root scripts & backend dependencies
+├── vercel.json                       # Vercel build/output & SPA/API rewrites
+└── README.md
 ```
 
+---
 
-## 💻 Getting Started & Local Setup
+## Getting Started & Local Setup
 
-### 1. Run the Frontend (Static Web App)
-You can launch the frontend immediately with any web server (or VS Code Live Server):
+### 1. Prerequisites
+- **Node.js** v18+
+- A **MongoDB Atlas** cluster (ensure your IP or `0.0.0.0/0` is whitelisted under Network Access)
 
-**Option A: VS Code Live Server**
-1. Open the project folder in **Visual Studio Code**.
-2. Right-click [`index.html`](file:///c:/Users/hp/OneDrive/Documents/Desktop/campuslostandfound/index.html) and choose **"Open with Live Server"**.
+### 2. Configure Environment Variables
+Create `backend/.env`:
+```env
+MONGO_URI=your_mongodb_atlas_connection_string
+JWT_SECRET=your_jwt_secret_key
+PORT=5000
+```
 
-**Option B: Python HTTP Server**
+### 3. Install Dependencies
 ```bash
-python -m http.server 5500
+# Install backend dependencies
+npm install
+cd backend && npm install && cd ..
+
+# Install frontend dependencies (optional if using prebuilt client/dist)
+cd client && npm install && cd ..
 ```
-Then visit `http://localhost:5500` in your web browser.
+
+### 4. Run the App (Production Mode — Single Port)
+```bash
+node backend/server.js
+```
+Open **[http://localhost:5000](http://localhost:5000)** in your browser. Express serves both the built React SPA (`client/dist`) and all `/api/*` endpoints.
+
+### 5. Run in Development Mode (Optional Hot Reload)
+- **Terminal 1 (Backend):** `node backend/server.js`
+- **Terminal 2 (Frontend):** `cd client && npm run dev`
+- Open **[http://localhost:5173](http://localhost:5173)**
+
+To rebuild the React production bundle after editing `client/src`:
+```bash
+cd client && npm run build
+```
 
 ---
 
-### 2. Run the Backend API (Optional & Recommended)
-The app comes with a full **Node.js + Express + MongoDB** REST API that seamlessly enhances data storage across devices.
+## Routes & Pages Overview
 
-1. **Navigate to the backend directory and install dependencies:**
-   ```bash
-   cd backend
-   npm install
-   ```
-2. **Configure your environment variables in [`backend/.env`](file:///c:/Users/hp/OneDrive/Documents/Desktop/campuslostandfound/backend/.env):**
-   ```env
-   MONGO_URI=your_mongodb_atlas_connection_string
-   JWT_SECRET=campusfind_super_secret_jwt_key_2026
-   PORT=5000
-   ```
-3. **Start the server:**
-   ```bash
-   npm start
-   # Or for development with auto-reload:
-   npm run dev
-   ```
-4. Verify the server is running at `http://localhost:5000/`.
-
-> **Note**: Even if the backend server is offline or MongoDB is not yet configured, CampusFind continues to work seamlessly using local storage with 100% functionality!
-
----
-
-## 📄 Pages & Routing Overview
-
-| Page | URL Path | Description |
+| Page | Route | Description |
 | :--- | :--- | :--- |
-| **Home / Landing** | [`index.html`](file:///c:/Users/hp/OneDrive/Documents/Desktop/campuslostandfound/index.html) | Hero banner, AI simulator, category quick chips, live inventory search, and security trust ecosystem. |
-| **Report Item** | [`report.html`](file:///c:/Users/hp/OneDrive/Documents/Desktop/campuslostandfound/report.html) | Multi-step reporting for Lost/Found items with live image drag-and-drop and auth gating. |
-| **Match Engine** | [`matches.html`](file:///c:/Users/hp/OneDrive/Documents/Desktop/campuslostandfound/matches.html) | Candidate probability radar HUD, score breakdowns, and unified search/filter bar. |
-| **Dashboard** | [`dashboard.html`](file:///c:/Users/hp/OneDrive/Documents/Desktop/campuslostandfound/dashboard.html) | Full-width command center for alerts, claims received/sent, meetings, and reports. |
-| **Admin Portal** | [`admin.html`](file:///c:/Users/hp/OneDrive/Documents/Desktop/campuslostandfound/admin.html) | Management view with global report filters, claim review, and status moderation. |
-| **Authentication** | [`login.html`](file:///c:/Users/hp/OneDrive/Documents/Desktop/campuslostandfound/login.html), [`signup.html`](file:///c:/Users/hp/OneDrive/Documents/Desktop/campuslostandfound/signup.html) | Student access portal with automatic return redirect. |
+| **Home** | `/` | Hero overview, category explorer, and live campus lost & found feed. |
+| **Report Item** | `/report` | 3-step animated wizard for Lost/Found items with live preview & readiness score. |
+| **Match Engine** | `/matches` | 6-factor similarity matching, item photos, Claim/Notify actions & Neural Inspector. |
+| **Dashboard** | `/dashboard` | Personal recovery hub with Claim Status bar chart, Finder/Claimant actions, Chat & QR Pass/Scan. |
+| **Admin Console** | `/admin` | Interactive solid pie charts, systemic recovery flowchart, and Reports/Claims/Users management. |
+| **Authentication** | `/login`, `/signup` | Sign in, create accounts, and add multiple simultaneous sessions. |
 
 ---
 
+## Vercel Deployment
 
-## 🛠️ Browser Support & Tech Stack
-
-- **Markup & Layout**: Semantic HTML5, Bootstrap 5.3.2 Grid & Components
-- **Styling**: Vanilla CSS3 (Custom Design Tokens, HSL Palette, Glassmorphism, Micro-Animations)
-- **Typography**: Google Fonts ([Sora](https://fonts.google.com/specimen/Sora) & [Inter](https://fonts.google.com/specimen/Inter))
-- **Icons**: [Bootstrap Icons v1.11.1](https://icons.getbootstrap.com/)
-- **Logic & State**: Modular Vanilla JavaScript (ES6+), Web Storage API (`localStorage` & `sessionStorage`)
-- **Compatibility**: Chrome 90+, Edge 90+, Firefox 88+, Safari 14+, iOS & Android Mobile Browsers
+- `vercel.json` serves the prebuilt React SPA from `client/dist`, rewrites `/api/(.*)` to `api/index.js`, and falls back all frontend routes to `/index.html`.
+- Set `MONGO_URI` and `JWT_SECRET` in **Vercel → Project Settings → Environment Variables**.
 
 ---
 
+## Tech Stack
 
+- **Frontend**: React 18, React Router v6, Vite, Bootstrap 5, Bootstrap Icons, Recharts
+- **Backend**: Node.js, Express 5, Mongoose, JSON Web Tokens (`jsonwebtoken`), `bcryptjs`, `cors`, `dotenv`
+- **Database & Hosting**: MongoDB Atlas, Vercel
